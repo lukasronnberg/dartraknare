@@ -1,0 +1,120 @@
+/* Partylägena Erövra och Tre i rad */
+#board-mode { pointer-events: none; }
+
+/* ---------- På tavlan (mått i mm) ---------- */
+#board-mode .pf-band { fill: #ffffff2e; stroke: #140a1c; stroke-width: 1.8; }
+#board-mode .pf-wall { fill: none; stroke: #fff; stroke-width: 9; }
+#board-mode .pf-battle { fill: none; stroke-dasharray: 7.5 2.6; }
+#board-mode .pf-edge { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; }
+#board-mode .pf-seam { fill: none; stroke: #140a1c; stroke-width: 1; opacity: .35; }
+#board-mode .pf-badge { fill: #140a1c; stroke: #fff; stroke-width: 2; }
+#board-mode text { font-family: var(--digits); font-style: italic; font-weight: 900; text-anchor: middle; dominant-baseline: central; fill: #fff; }
+#board-mode .pf-init { font-size: 25px; }
+#board-mode .pf-init.two { font-size: 18px; }
+#board-mode .pf-chip { stroke: #fff; stroke-width: 2.4; }
+#board-mode .pf-num { font-size: 27px; }
+#board-mode .pf-num.dark { fill: #140a1c; }
+#board-mode .pf-dim { fill: #0a050e; opacity: .74; }
+#board-mode .pf-open { fill: none; stroke: var(--amber); stroke-width: 5.5; }
+#board-mode .pf-target { fill: var(--amber); }
+#board-mode .pf-bulldisc { stroke: #fff; stroke-width: 3; }
+#board-mode .pf-win { fill: none; stroke: var(--amber); stroke-width: 8; }
+.pf-sym { fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: round; }
+
+/* Effekter: finns bara medan de rör sig */
+#board-mode .pf-flash { fill: #fff; opacity: 0; animation: pf-flash .45s ease-out; }
+#board-mode .pf-flash.pf-end { animation: pf-flash .4s .6s ease-out; }
+#board-mode .pf-flash.pf-soft { animation: pf-flash .6s .1s ease-out; }
+#board-mode .pf-flash.pf-hurt { fill: #0a050e; animation: pf-flash .65s ease-out; }
+#board-mode .pf-flash.pf-hurt.pf-after { animation-delay: .22s; }
+#board-mode .pf-lead { fill: none; stroke: #fff; stroke-width: 12; opacity: 0; animation: pf-lead .7s cubic-bezier(.3, .6, .35, 1); }
+#board-mode .pf-lead.pf-late { animation-delay: .22s; }
+#board-mode .pf-crack { fill: none; stroke: #fff; stroke-width: 6; stroke-linejoin: bevel; opacity: 0; stroke-dasharray: 1 1; animation: pf-crack .85s ease-out; }
+#board-mode .pf-lost { fill: none; stroke: var(--amber); stroke-width: 12; stroke-dasharray: 9 5; opacity: 0; animation: pf-lost .75s .05s ease-out backwards; }
+#board-mode .pf-lost.pf-after { animation-delay: .3s; }
+#board-mode .pf-wave { fill: none; stroke: var(--amber); stroke-width: 26; opacity: 0; animation: pf-wave .75s cubic-bezier(.2, .6, .4, 1); }
+#board-mode .pf-wave.pf-second { stroke: #fff; stroke-width: 9; animation-delay: .12s; }
+.pf-sweep { animation: pf-sweep .7s cubic-bezier(.3, .6, .35, 1) backwards; }
+.pf-sweep.pf-late { animation-delay: .22s; }
+.pf-appear { animation: pf-appear .25s .55s ease-out backwards; }
+.pf-appear.pf-late { animation-delay: .77s; }
+.pf-build { animation: pf-build .5s var(--out) backwards; }
+.pf-thicken { animation: pf-thicken .8s ease-out; }
+.pf-shake { animation: pf-shake .5s linear; }
+.pf-shake.pf-after { animation-delay: .22s; }
+.pf-grow { animation: pf-sweep .45s var(--out) backwards; }
+.pf-draw path { stroke-dasharray: 1 1; animation: pf-draw .35s .2s ease-out backwards; }
+.pf-draw path + path { animation-delay: .42s; }
+.pf-winnew { animation: pf-appear .3s .8s ease-out backwards; }
+@keyframes pf-sweep { from { transform: scale(.08); } }
+@keyframes pf-appear { from { opacity: 0; } }
+@keyframes pf-flash { 0% { opacity: 0; } 25% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes pf-crack { 0% { stroke-dashoffset: 1; opacity: 1; } 30%, 65% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pf-lost { 0% { opacity: 1; transform: none; } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.8) rotate(9deg); } }
+@keyframes pf-lead { 0% { transform: scale(.08); opacity: 1; } 80% { opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes pf-wave { 0% { transform: scale(.08); opacity: 1; } 70% { opacity: .9; } 100% { transform: scale(1.12); opacity: 0; } }
+@keyframes pf-build { from { transform: scale(.35); opacity: 0; } }
+@keyframes pf-thicken { 0% { opacity: .2; } 25% { opacity: 1; transform: scale(1.07); } 100% { transform: none; } }
+@keyframes pf-shake { 15% { transform: rotate(3deg); } 35% { transform: rotate(-2.600deg); } 55% { transform: rotate(1.8deg); } 75% { transform: rotate(-1deg); } }
+@keyframes pf-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
+
+/* ---------- Erövra: panelen ---------- */
+.pf-erovra { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 2cqh; height: 100%; }
+.pf-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; white-space: nowrap; }
+.pf-top strong { font: italic 900 max(20px, min(9cqh, 5cqw)) / 1.1 var(--sign); background: var(--ink); padding: 0 .5em; border-radius: 6px; }
+.pf-top span { font: 700 max(16px, min(5.5cqh, 2.8cqw)) / 1.2 var(--text); background: var(--ink); padding: .2em .6em; border-radius: 6px; }
+.pf-bar { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; height: max(22px, 9cqh); background: var(--ink); padding: 4px; border-radius: 8px; }
+.pf-bar i { display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--own); color: #fff; font: italic 900 max(13px, min(5.5cqh, 2.4cqw)) / 1 var(--sign); border-radius: 3px; }
+.pf-bar i.free { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+.pf-cards { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 1cqw; min-height: 0; }
+.pf-card { container-type: size; position: relative; min-width: 0; min-height: 0; background: var(--ink); border-radius: 8px; overflow: hidden; }
+.pf-card::before { content: ""; position: absolute; inset: 0 0 auto; height: max(8px, 5cqh); background: var(--own); }
+.pf-card.now { background: var(--pc); box-shadow: inset 0 0 0 4px #fff; }
+.pf-in { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(10px, 7cqh) 5cqw 5cqh; }
+.pf-who { display: flex; align-items: center; gap: .35em; max-width: 100%; min-width: 0; font: italic 800 max(16px, min(11cqh, 11cqw)) / 1.2 var(--sign); }
+.pf-who em { flex: none; display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--own); border: 2px solid #fff; font-size: .85em; }
+.pf-who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: .1em; }
+.pf-big { margin-top: auto; font: italic 900 max(32px, min(48cqh, 52cqw)) / .9 var(--digits); color: #fff; }
+.pf-in small { margin-bottom: auto; color: var(--paper); font: 700 max(16px, min(9cqh, 7cqw)) / 1 var(--text); }
+.pf-shields { display: flex; align-items: center; gap: .3em; font: italic 900 max(18px, min(13cqh, 11cqw)) / 1 var(--digits); color: var(--amber); }
+.pf-card.now .pf-shields { color: #fff; }
+.pf-ico { width: .95em; height: 1em; fill: currentColor; }
+/* Många spelare: korten blir låga, så siffran och skölden delar rad */
+.pf-cards.many .pf-in { display: grid; grid-template: auto minmax(0, 1fr) / auto auto 1fr; align-items: center; column-gap: 3cqw; padding: max(10px, 8cqh) 6cqw 4cqh; }
+.pf-cards.many .pf-who { font-size: max(16px, min(18cqh, 11cqw)); justify-self: start; }
+.pf-cards.many .pf-who { grid-column: 1 / -1; }
+.pf-cards.many .pf-big { grid-area: 2 / 1; margin: 0; font-size: max(32px, min(58cqh, 36cqw)); }
+.pf-cards.many small { grid-area: 2 / 2; margin: 0; align-self: end; padding-bottom: .5em; font-size: max(16px, min(12cqh, 9cqw)); padding-left: 0; }
+.pf-cards.many .pf-shields { grid-area: 2 / 3; justify-self: end; font-size: max(18px, min(22cqh, 13cqw)); }
+
+/* ---------- Tre i rad: panelen ---------- */
+.pf-trerad { --side: min(96cqh, 54cqw); display: grid; grid-template-columns: minmax(0, 1fr) var(--side) minmax(0, 1fr); gap: 1.6cqw; height: 100%; align-items: center; }
+.pf-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+.pf-mid small { margin-top: .4em; padding: .1em .6em; border-radius: 4px; background: var(--ink); font: 700 max(16px, 4cqh) / 1.2 var(--text); }
+.pf-grid { position: relative; width: var(--side); height: var(--side); display: grid; grid: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: max(4px, .9cqh); }
+.pf-mid:has(small) .pf-grid { width: calc(var(--side) * .9); height: calc(var(--side) * .9); }
+.pf-cell { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; background: var(--ink); border-radius: 8px; }
+.pf-cell > span { font: italic 900 max(24px, calc(var(--side) * .17)) / 1 var(--digits); color: var(--amber); }
+.pf-cell.taken { background: var(--own); box-shadow: inset 0 0 0 3px #fff; }
+.pf-cell.taken > span { position: absolute; z-index: 2; top: 0; left: 0; padding: .15em .35em; background: var(--ink); border-radius: 8px 0 8px 0; color: #fff; font-size: max(16px, calc(var(--side) * .07)); }
+.pf-cell svg { position: absolute; inset: 14%; width: 72%; height: 72%; }
+.pf-cell.won { box-shadow: inset 0 0 0 max(4px, 1cqh) var(--amber); }
+.pf-line { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
+.pf-line .under { stroke: var(--ink); stroke-width: 22; }
+.pf-line .over { stroke: var(--amber); stroke-width: 12; }
+.pf-line.pf-draw path { animation: pf-draw .4s .75s ease-out backwards; }
+.pf-team { align-self: stretch; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; padding: 2cqh .6cqw; border-radius: 8px; background: var(--ink); border-top: max(8px, 2.5cqh) solid var(--own); }
+.pf-team.now { background: var(--own); box-shadow: inset 0 0 0 4px #fff; border-top-color: #fff; }
+.pf-crest { width: min(22cqh, 12cqw); height: min(22cqh, 12cqw); flex: none; }
+.pf-team strong { font: italic 900 max(18px, min(7.5cqh, 3.6cqw)) / 1.1 var(--sign); white-space: nowrap; }
+.pf-team ul { list-style: none; padding: 0; width: 100%; text-align: center; }
+.pf-team li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .2em; font: 600 max(16px, min(5.6cqh, 2.6cqw)) / 1.4 var(--text); }
+.pf-team li.now { background: var(--paper); color: var(--ink); border-radius: 4px; font-weight: 800; }
+.pf-turn { min-height: 1.3em; font: italic 900 max(16px, min(6cqh, 2.8cqw)) / 1.3 var(--sign); }
+.pf-bump { animation: pf-bump .4s var(--out); }
+.pf-pop { animation: pf-bump .4s var(--out) backwards; }
+@keyframes pf-bump { from { transform: scale(1.5); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #board-mode *, .lg [class*="pf-"], .lg [class*="pf-"] * { animation: none !important; }
+}

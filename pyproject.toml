@@ -1,0 +1,13 @@
+[project]
+name = "dartraknare"
+version = "0.1.0"
+description = "Automatisk darträknare med kamera"
+requires-python = ">=3.12"
+dependencies = ["opencv-python", "numpy", "pyobjc-framework-AVFoundation"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

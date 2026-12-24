@@ -1,0 +1,45 @@
+/* Repriser: helskärm i tv-stil. Färgerna följer temat via --ink, --paper, --amber och --pc. */
+#replay { position: fixed; inset: 0; z-index: 30; overflow: hidden; outline: 0; cursor: pointer; color: var(--paper); font-family: var(--text); user-select: none; }
+#replay > :not(.rp-wipe) { visibility: hidden; }
+#replay.rp-on { background: radial-gradient(120% 90% at 50% 40%, color-mix(in oklab, var(--pc), var(--ink) 62%), var(--ink) 75%) var(--ink); }
+#replay.rp-on > :not(.rp-wipe, [hidden]) { visibility: visible; }
+
+.rp-stage { position: absolute; inset: 0; }
+.rp-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rp-footage .rp-3d { opacity: .18; transition: opacity .3s; }
+
+/* Kameraklippet som en inklippt bild */
+.rp-clip { position: absolute; left: 50%; top: 43%; translate: -50% -50%; margin: 0; background: var(--ink); border: calc(.45 * var(--u)) solid var(--paper); box-shadow: 0 2rem 5rem #000a; }
+.rp-clip video { display: block; height: calc(37 * var(--u)); width: auto; aspect-ratio: auto 1; max-width: 90vw; object-fit: contain; }
+.rp-clip figcaption { position: absolute; left: 0; top: 0; padding: .15em .9em .25em .7em; background: var(--paper); color: var(--ink); font: italic 800 calc(1.7 * var(--u)) / 1.2 var(--sign); clip-path: polygon(0 0, 100% 0, calc(100% - .4em) 100%, 0 100%); }
+.rp-clip i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(.5 * var(--u)); background: var(--amber); transform: scaleX(0); transform-origin: left; }
+
+.rp-bug { position: absolute; left: calc(3 * var(--u)); top: calc(2.4 * var(--u)); display: flex; align-items: stretch; font: italic 900 calc(2.6 * var(--u)) / 1.3 var(--sign); }
+.rp-bug b { background: var(--pc); color: #fff; padding: .1em .8em .15em; clip-path: polygon(.35em 0, 100% 0, calc(100% - .35em) 100%, 0 100%); }
+.rp-bug span { padding: .1em .8em .15em .7em; margin-left: -.3em; background: var(--ink); color: var(--amber); clip-path: polygon(.35em 0, 100% 0, calc(100% - .35em) 100%, 0 100%); }
+.rp-bug span:empty { display: none; }
+.rp-count { position: absolute; right: calc(3 * var(--u)); top: calc(2.4 * var(--u)); margin: 0; padding: .1em .8em; background: var(--ink); font: italic 800 calc(2.4 * var(--u)) / 1.4 var(--digits); font-variant-numeric: tabular-nums; }
+
+/* Namnskylten nere till höger, där tavlan aldrig hamnar i tv-vinkeln */
+.rp-third { position: absolute; right: calc(3 * var(--u)); bottom: calc(3.2 * var(--u)); display: flex; flex-direction: row-reverse; align-items: stretch; max-width: 90vw; filter: drop-shadow(0 .6rem 1.2rem #0008); }
+.rp-who { min-width: calc(30 * var(--u)); padding: calc(.9 * var(--u)) calc(2.4 * var(--u)) calc(1.1 * var(--u)) calc(1.6 * var(--u)); background: var(--ink); border-left: calc(1 * var(--u)) solid var(--pc); display: flex; flex-direction: column; justify-content: center; }
+.rp-who b { font: italic 900 calc(4.4 * var(--u)) / 1.05 var(--sign); }
+.rp-who span { font-size: max(15px, calc(1.5 * var(--u))); }
+.rp-field { min-width: calc(13 * var(--u)); padding: calc(.6 * var(--u)) calc(2 * var(--u)); background: var(--paper); color: var(--ink); text-align: center; clip-path: polygon(calc(1.2 * var(--u)) 0, 100% 0, 100% 100%, 0 100%); opacity: 0; transform: translateX(calc(2 * var(--u))); transition: opacity .2s, transform .35s var(--out); }
+.rp-field.rp-in { opacity: 1; transform: none; }
+.rp-field b { display: block; font: italic 900 calc(5.4 * var(--u)) / 1 var(--digits); }
+.rp-field span { font-size: max(14px, calc(1.3 * var(--u))); }
+.rp-count:not([hidden]) ~ .rp-hint { top: calc(7 * var(--u)); }
+.rp-hint { position: absolute; right: calc(3 * var(--u)); top: calc(2.9 * var(--u)); margin: 0; font-size: max(13px, calc(1.1 * var(--u))); opacity: .65; }
+
+/* Övergången: ett snett band i spelarens färg */
+.rp-wipe { position: absolute; inset: 0; z-index: 2; visibility: hidden; display: grid; place-items: center; background: var(--pc); color: #fff; text-align: center; }
+.rp-wipe i { position: absolute; inset: 0; background: linear-gradient(104deg, transparent 17%, var(--amber) 17% 20%, transparent 20% 78%, var(--ink) 78% 84%, transparent 84%); }
+.rp-wipe div { position: relative; }
+.rp-wipe b { display: block; padding-right: .1em; font: italic 900 calc(15 * var(--u)) / 1 var(--sign); letter-spacing: -.03em; }
+.rp-wipe span { display: block; margin-top: .4em; font: italic 800 calc(3 * var(--u)) / 1.3 var(--sign); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-wipe { display: none; }
+  .rp-field { transform: none; transition: opacity .2s; }
+}

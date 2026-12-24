@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Kasttest</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #14171a; color: #eef0f1; font: 16px/1.45 system-ui; display: grid; grid-template-columns: 1fr 440px; height: 100vh }
+  #video { width: 100%; height: 100vh; object-fit: contain; background: #000 }
+  aside { padding: 24px; overflow: auto }
+  h1 { font-size: 22px; margin: 0; min-height: 32px }
+  #hint { color: #a5adb3; margin: 4px 0 20px; font-size: 14px; min-height: 40px }
+  #darts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+  button { font: 600 15px system-ui; border: 1px solid #3a4248; border-radius: 8px; background: #20262a; color: #eef0f1; padding: 12px 8px; cursor: pointer }
+  button:hover { background: #2b3338 }
+  button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px }
+  .dart { height: 104px; font-size: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center }
+  .dart small { font-size: 13px; font-weight: 400; color: #c3c9cd }
+  .dart.close { border-color: #f2c14e } .dart.fixed { border-color: #6fd08c } .dart.false { opacity: .5; text-decoration: line-through }
+  .slot { height: 104px; border: 1px dashed #3a4248; border-radius: 8px }
+  #sum { font-size: 64px; font-weight: 700; line-height: 1; margin: 24px 0; font-variant-numeric: tabular-nums }
+  #sum small { font-size: 16px; font-weight: 400; color: #a5adb3 }
+  #stats { border-top: 1px solid #2c3237; padding-top: 16px; margin-top: 24px }
+  #stats b { font-size: 22px } #stats p { margin: 4px 0 0; font-size: 14px; color: #c3c9cd }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px }
+  #miss { width: 100%; margin-top: 8px }
+  dialog { background: #1a1f23; color: inherit; border: 1px solid #3a4248; border-radius: 12px; padding: 20px; width: 520px; max-width: 95vw }
+  dialog::backdrop { background: rgb(0 0 0 / .6) }
+  dialog h2 { margin: 0 0 12px; font-size: 20px }
+  .ring, .nums { display: grid; gap: 8px; margin-bottom: 12px } .ring { grid-template-columns: repeat(3, 1fr) } .nums { grid-template-columns: repeat(5, 1fr) }
+  .ring [aria-pressed=true] { background: #eef0f1; color: #14171a }
+  @media (max-width: 900px) { body { display: block } #video { height: auto } }
+</style>
+<img id="video" alt="Livebild från kameran">
+<aside>
+  <h1 id="title" role="status">Startar</h1>
+  <p id="hint"></p>
+  <div id="darts"></div>
+  <button id="miss">Lägg till en pil som inte upptäcktes</button>
+  <div id="sum"></div>
+  <div class="tools">
+    <button id="calibrate">Kalibrera tom tavla</button>
+    <button id="rotate">Vrid siffrorna</button>
+  </div>
+  <div id="stats"></div>
+</aside>
+<dialog id="pick" aria-labelledby="pickTitle">
+  <h2 id="pickTitle">Vad träffade pilen?</h2>
+  <div class="ring" id="ring"></div>
+  <div class="nums" id="nums"></div>
+  <div class="ring" id="extra"></div>
+  <button id="cancel">Avbryt</button>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props });
+const post = (path, body = {}) => fetch(path, { method: "POST", headers: { "X-Dart": "1" }, body: JSON.stringify(body) }).then(r => r.json()).finally(tick);
+const names = { BULL: "Bull", MISS: "Miss" };
+const label = f => names[f] || (f[0] === "S" ? f.slice(1) : f);
+const titles = {
+  calibrating: "Kalibrerar", ready: "Klar för kast", moving: "Rörelse", removing: "Plockar ut pilar",
+  full: "Tre pilar registrerade", blocked: "Något skymmer tavlan", unsure: "Tittar på en ändring",
+};
+let picking = null, ring = "S", last = "";
+
+function open(id) { picking = id; setRing("S"); $("pick").showModal(); }
+function setRing(r) { ring = r; for (const b of $("ring").children) b.setAttribute("aria-pressed", b.dataset.r === r); }
+function choose(field) { $("pick").close(); post("/correct", { id: picking, field }); }
+for (const [r, t] of [["S", "Enkel"], ["D", "Dubbel"], ["T", "Trippel"]]) {
+  const b = el("button", t, { onclick: () => setRing(r) }); b.dataset.r = r; $("ring").append(b);
+}
+for (let n = 1; n <= 20; n++) $("nums").append(el("button", n, { onclick: () => choose(ring + n) }));
+for (const [f, t] of [["25", "25"], ["BULL", "Bull"], ["MISS", "Miss"], ["FALSE", "Ingen pil alls"]]) $("extra").append(el("button", t, { onclick: () => choose(f) }));
+$("cancel").onclick = () => $("pick").close();
+$("calibrate").onclick = () => post("/calibrate");
+$("rotate").onclick = () => post("/rotate");
+$("miss").onclick = async () => { const r = await post("/missed"); if (r.id) open(r.id); };
+
+function render(s) {
+  $("title").textContent = s.stalled ? "Kameran har pausat" : !s.calibrated ? "Kalibrerar" : s.done && s.status === "ready" ? "Tavlan är tom, nästa runda" : titles[s.status] || s.status;
+  $("hint").textContent = s.message || (s.calibrated ? "Gula linjer ska följa trådarna och 20 ska stå rätt. Tryck på en pil för att rätta den." : "Tavlan ska vara tom.");
+  const cards = s.darts.map(d => {
+    const b = el("button", d.field ? label(d.field) : "?", { className: "dart" + (d.status === "false" ? " false" : d.corrected ? " fixed" : d.close ? " close" : ""), onclick: () => open(d.id) });
+    b.append(el("small", d.status === "false" ? "ingen pil" : d.corrected ? (d.guess ? `gissade ${label(d.guess)}` : "tillagd") : !d.field ? "tryck och välj" : d.close ? "osäker, kontrollera" : `${d.points} poäng`));
+    return b;
+  });
+  while (cards.length < 3) cards.push(el("div", "", { className: "slot" }));
+  $("darts").replaceChildren(...cards);
+  $("sum").replaceChildren(String(s.sum), el("small", " poäng i rundan"));
+  const t = s.stats, pct = t.total ? (100 * t.right / t.total).toFixed(1).replace(".", ",") : "–";
+  $("stats").replaceChildren(el("b", `${t.right} av ${t.total} rätt (${pct} %)`),
+    el("p", `Mål: minst 95 % på ${t.goal} kast. Ej upptäckta: ${t.missed}. Falska: ${t.false}.`));
+}
+async function tick() {
+  try {
+    const text = await (await fetch("/state")).text();
+    if (text !== last) { last = text; render(JSON.parse(text)); }
+  } catch { last = ""; $("title").textContent = "Programmet är avslutat"; }
+}
+setInterval(tick, 250);
+async function video() {
+  try {
+    const r = await fetch("/frame.jpg", { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) throw 0;
+    const url = URL.createObjectURL(await r.blob());
+    const next = new Image(); next.src = url;
+    try { await next.decode(); } catch (e) { URL.revokeObjectURL(url); throw e; }
+    const old = $("video").src; $("video").src = url;
+    if (old) URL.revokeObjectURL(old);
+    setTimeout(video, 30);
+  } catch { setTimeout(video, 300); }
+}
+tick(); video();
+</script>
+</html>

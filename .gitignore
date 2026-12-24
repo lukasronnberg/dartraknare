@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.env
+captures/
+throws/
+repriser/
+profiler/
+natverk/
+musik/
+match.json
+ljud/mac/
+ljud/egna/
+ljud/publik/original/
+ljud/publik/a_*.wav
+ljud/gemini/original/
