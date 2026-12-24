@@ -254,7 +254,7 @@ function render() {
   const cam = state.camera, manual = !cam.live;
   const bot = botTurn();
   $("hint").textContent = bot && !offline ? (m.full ? "" : `${p.name} kastar.`) : offline ? "Ingen kontakt med programmet. Starta spelet igen i Terminal."
-    : m.finished ? "" : m.full ? (manual ? "Rundan är klar." : "Plocka ut pilarna så går turen vidare.")
+    : m.finished ? "" : m.mode === "zombie" && m.clock.paused ? "Pausat. Tryck på Fortsätt när ni är redo." : m.mode === "zombie" && m.full ? (manual ? "Rundan är klar. Nästa!" : "Hämta pilarna! Nästa kastar när tavlan är tom.") : m.full ? (manual ? "Rundan är klar." : "Plocka ut pilarna så går turen vidare.")
     : m.turn.some(d => d.unsure) ? "Klicka på pilen med gul ram om den blev fel."
     : manual ? "Klicka på tavlan där pilen sitter." : !cam.ready ? "Töm tavlan så att kameran kan kalibreras." : "";
   $("undo").disabled = !m.can_undo; $("next").disabled = bot && !m.full;
@@ -392,6 +392,16 @@ function showXp(list) {
   if (list.some(x => x.counts && x.from && x.to.level > x.from.level)) Stage.play("tr_level", { at: 1.2, vary: 0 });
 }
 function win(m) {
+  if (m.mode === "zombie") { // alla vinner eller förlorar tillsammans
+    const f = Modes.finish(m);
+    moment("match", `<h2>${f.title}</h2><h3>${f.text}</h3>${Modes.summary(m)}<div class="row"><button class="next" id="again">${f.won ? "En natt till" : "Försök igen"}</button><button class="quiet" id="new">Ny match</button></div>`, 0, f.won ? 220 : 0);
+    $("moment").style.setProperty("--pc", f.colour);
+    if (!f.won) $("moment").querySelectorAll(".crowd text").forEach(t => { t.textContent = "Hjälp!"; });
+    showXp(m.xp ?? []);
+    $("again").onclick = () => { hideMoment(); post("/rematch").then(poll); };
+    $("new").onclick = () => { hideMoment(); post("/end").then(poll); };
+    return;
+  }
   const w = m.players[m.winner];
   const rows = m.mode ? "" : m.players.map(q => `<tr><td>${esc(q.name)}</td>${m.rules.sets > 1 ? `<td>${q.sets}</td>` : ""}<td>${q.legs}</td><td>${q.avg === null ? "–" : q.avg.toFixed(1).replace(".", ",")}</td><td>${q.s180}</td><td>${q.s140}</td><td>${q.s100}</td><td>${q.best_out || "–"}</td></tr>`).join("");
   moment("match", `<h2>Game shot, and the match!</h2><h3>${m.mode === "trerad" ? `Lag ${m.winner % 2 ? "ring" : "kryss"}` : esc(w.name)} vinner</h3>${m.mode ? Modes.summary(m) : `<table><tr><th>Spelare</th>${m.rules.sets > 1 ? "<th>Set</th>" : ""}<th>Leg</th><th>Snitt</th><th>180</th><th>140+</th><th>100+</th><th>Bästa utgång</th></tr>${rows}</table>`}<div class="row"><button class="next" id="again">Revansch</button><button class="quiet" id="new">Ny match</button>${replaysOn() ? `<button class="quiet" id="reel">Höjdpunkter</button>` : ""}<button class="quiet" data-open="profile" data-name="${esc(w.bot ? "" : w.name)}">Statistik</button>${w.bot ? "" : `<button class="quiet" id="regret">Ångra sista pilen</button>`}</div>`, 0, 220);
@@ -427,10 +437,17 @@ function react(e) {
     Stage.dart(f, late);
     document.querySelectorAll(`#board [data-f="${f}"]`).forEach(p => { if (f !== "MISS") { p.classList.remove("hot"); void p.getBoundingClientRect(); p.classList.add("hot"); } });
   }
+  if (e.kind === "infected") Modes.infected(e);
   if (e.kind === "corrected") Sound.play("tick");
   if (e.kind === "total") {
     const s = e.score;
     if (e.mode && !e.result) { Sound.react(e.crowd, .6); return; }
+    if (e.mode === "zombie") {
+      Sound.react(e.crowd);
+      if (e.lost) Stage.play("collapse", { vary: 0 }); else if (Sound.musicOn) Sound.snippet(Sound.pick("match", null), 90, 2.6);
+      if (m?.result === "match") win(m);
+      return;
+    }
     if (e.result && e.result !== "bust") replayLast(e.result === "match" ? 4200 : 3600);
     else if (!e.mode && s >= (m?.rules.beginner ? 100 : 150)) replayLast(s === 180 ? 4600 : 3500);
     if (e.result && e.result !== "bust") {
@@ -473,7 +490,7 @@ const saved = (() => { try { return JSON.parse(localStorage.match) || {}; } catc
 let names = saved.names?.length ? saved.names : ["", ""];
 let bots = names.map((_, i) => saved.bots?.[i] ?? null), levels = {};
 fetch("/levels").then(r => r.json()).then(l => { levels = l; drawNames(); }).catch(() => {});
-const rules = { mode: "501", cutthroat: false, jump: false, lives: 3, rounds: 8, length: 15, start: 501, legs: 3, sets: 1, double_in: false, double_out: true, beginner: false, ...saved.rules };
+const rules = { mode: "501", cutthroat: false, jump: false, whole: false, lives: 3, rounds: 8, length: 15, minutes: 5, pace: 2, start: 501, legs: 3, sets: 1, double_in: false, double_out: true, beginner: false, ...saved.rules };
 function drawNames(focus) {
   $("names").innerHTML = names.map((n, i) => `<li><b style="--pc:${colour(i)}">${i + 1}</b>${bots[i] ? `<select data-level="${i}" aria-label="Datorns nivå">${Object.entries(levels).map(([k, l]) => `<option value="${k}" ${bots[i] === k ? "selected" : ""}>Datorn: ${esc(l.name)}</option>`).join("")}</select>` : `<input maxlength="16" data-i="${i}" value="${esc(n)}" placeholder="Namn" aria-label="Spelare ${i + 1}" autocomplete="off">`}${i ? `<button type="button" class="quiet" data-up="${i}" aria-label="Flytta upp spelare ${i + 1}">Upp</button>` : ""}${names.length > 1 ? `<button type="button" class="quiet" data-del="${i}" aria-label="Ta bort spelare ${i + 1}">Ta bort</button>` : ""}</li>`).join("");
   $("add-player").disabled = $("add-bot").disabled = names.length >= 8;
@@ -505,14 +522,14 @@ document.querySelectorAll(".seg[data-rule]").forEach(s => {
 const ABOUT = {
   501: "", cricket: "Stäng 20 till 15 och bull med tre märken var. Extra träffar ger poäng tills motståndarna också har stängt.",
   clock: "Träffa 1 till 20 i ordning och avsluta med bull. Först runt vinner.",
-  killer: "Alla får ett eget nummer. Träffa din dubbel för att bli killer, och ta sedan de andras liv med deras dubblar.",
+  killer: "Alla får ett eget nummer. Träffa ditt för att bli killer, och ta sedan de andras liv genom att träffa deras. Välj om bara dubblar räknas eller hela fältet. Varje träff tar ett liv.",
 };
 function showMode() {
   document.querySelectorAll("[data-for]").forEach(e => { e.hidden = !e.dataset.for.split(" ").includes(rules.mode); });
   $("mode-about").textContent = ABOUT[rules.mode] ?? Modes.about(rules.mode); $("setup-error").textContent = "";
 }
 showMode();
-const modeText = m => [m.rules.beginner ? "Nybörjarpublik" : "", m.rules.cutthroat ? "Cutthroat" : "", m.rules.jump ? "Dubbel och trippel hoppar" : "", ["killer", "limbo"].includes(m.mode) ? `${m.rules.lives} liv` : "", m.mode === "derby" ? `Först till ${m.rules.length} steg` : ""].filter(Boolean).join(". ");
+const modeText = m => [m.rules.beginner ? "Nybörjarpublik" : "", m.rules.cutthroat ? "Cutthroat" : "", m.rules.jump ? "Dubbel och trippel hoppar" : "", ["killer", "limbo"].includes(m.mode) ? `${m.rules.lives} liv` : "", m.mode === "killer" && m.rules.whole ? "Hela fältet räknas" : "", m.mode === "derby" ? `Först till ${m.rules.length} steg` : "", m.mode === "zombie" ? `${m.rules.minutes} minuter, ${["lugna", "lagom", "tuffa"][m.rules.pace - 1]} zombier` : ""].filter(Boolean).join(". ");
 $("replays").innerHTML = [["på", "På"], ["av", "Av"]].map(([v, t]) => `<label><input type="radio" name="replays" value="${v}" ${(localStorage.repriser ?? "på") === v ? "checked" : ""}><span>${t}</span></label>`).join("");
 $("replays").onchange = e => { localStorage.repriser = e.target.value; };
 $("setup-form").onsubmit = async e => {

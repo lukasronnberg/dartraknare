@@ -27,7 +27,7 @@ from .throw_test import FIELD, Log, Session, handler_for
 
 HERE = Path(__file__).parent
 SAVED = HERE.parent / "match.json"
-PAGES = {"/": ("spel.html", "text/html"), "/ljud.js": ("ljud.js", "text/javascript"), "/scen.js": ("scen.js", "text/javascript"), "/spel.css": ("spel.css", "text/css"), "/spel.js": ("spel.js", "text/javascript"), "/ovning.js": ("ovning.js", "text/javascript"), "/profil.js": ("profil.js", "text/javascript")} | {f"/{n}": (n, "text/css" if n.endswith("css") else "text/javascript") for n in ("kast3d.js", "repris.js", "repris.css", "lagen.js", "lagen.css", "partyfalt.js", "partyfalt.css", "partybanor.js", "partybanor.css", "traning.js", "traning.css")}
+PAGES = {"/": ("spel.html", "text/html"), "/ljud.js": ("ljud.js", "text/javascript"), "/scen.js": ("scen.js", "text/javascript"), "/spel.css": ("spel.css", "text/css"), "/spel.js": ("spel.js", "text/javascript"), "/ovning.js": ("ovning.js", "text/javascript"), "/profil.js": ("profil.js", "text/javascript")} | {f"/{n}": (n, "text/css" if n.endswith("css") else "text/javascript") for n in ("kast3d.js", "repris.js", "repris.css", "lagen.js", "lagen.css", "partyfalt.js", "partyfalt.css", "partybanor.js", "partybanor.css", "zombie.js", "zombie.css", "traning.js", "traning.css")}
 CLIPS = HERE.parent / "repriser"
 FLIGHT = 0.76  # sekunder från att datorn släpper pilen tills den sitter
 UNNAMED = re.compile(r"spelare \d+$")  # platshållare får ingen profil
@@ -44,6 +44,7 @@ class Game(Session):
         self.bots, self.bot, self.rng = {}, None, random.Random()  # spelarens plats -> nivå, och datorns pågående kast
         self.polled = self.busy = 0.0  # när sidan senast hördes av, och när den senast visade något som datorn ska vänta på
         self.highlights = []
+        self.paused, self.ticked = True, None  # zombieläget går på klockan; en sparad match väntar tills någon fortsätter
         self.drill = self.drill_figures = None  # pågående siktövning
         self.training, self.before = None, {}  # pågående träningspass, och allas nivå när matchen eller passet började
         self.learning, self.touched = learning, -1e9  # lärande i bakgrunden, och när någon senast kastade eller klickade
@@ -284,7 +285,7 @@ class Game(Session):
     def _announce(self, closing=False, landed=False):
         """Ropa ut rundor som blivit klara, eller vars summa ändrats."""
         last = len(self.match.turns) - 1
-        for i in range(max(0, last - 1), last + 1):
+        for i in range(last if self.coop else max(0, last - 1), last + 1):
             s = self._state_at(i)
             if not (s.full or i < last or closing):
                 self.called.pop(i, None)
@@ -292,23 +293,25 @@ class Game(Session):
             call = [s.score, s.result]
             if self.called.get(i) != call:
                 p = s.players[s.current]
-                if self.mode:
+                if self.coop and s.result:
+                    crowd = "win_match" if s.shared["over"] == "won" else "groan_big"
+                elif self.mode:
                     # Avgörs matchen när rundan stängs har ingen pil fått segerjublet
                     crowd = self._polite(s.current, "win_match") if closing and s.result else self._polite(s.current, lagen.on_total(self.match, s))
                 else:
                     crowd = atmosphere.on_total(s, self.match.rules, self.missed, not landed)
                 self._highlight(i, s)
-                self._emit("total", mode=self.mode, bot=s.current in self.bots, score=s.score, result=s.result, player=s.current, name=(s.players[s.winner] if self.mode and s.winner is not None else p).name, darts=len(s.turn),
+                self._emit("total", mode=self.mode, lost=self.coop and s.result is not None and s.winner is None, bot=s.current in self.bots, score=s.score, result=s.result, player=s.current, name=(s.players[s.winner] if self.mode and s.winner is not None else p).name, darts=len(s.turn),
                            corrected=i in self.called, left=p.left, leg_darts=p.leg_darts,
                            crowd=crowd)
                 self.called[i] = call
 
-    def _save(self):
+    def _save(self, profile=True):
         if self.saved and self.match:
             tmp = self.saved.with_suffix(".tmp")
             tmp.write_text(json.dumps(self.match.to_json() | {"id": self.match_id, "bots": self.bots}, ensure_ascii=False))
             tmp.replace(self.saved)
-        if self.match:
+        if self.match and profile:
             self.profiles.save(self.match_id, self.match, self.cal.radii if self.cal else None, self.bots)
 
     # --- höjdpunkter
@@ -316,6 +319,8 @@ class Game(Session):
     def _highlight(self, i, s):
         """Rundor värda en repris: vinster, 180 och stora rundor. En rättad runda ersätter den gamla."""
         self.highlights = [h for h in self.highlights if h["turn"] != i]
+        if self.coop:
+            return
         p, darts = s.players[s.current], [d for d in s.turn if d["counted"]]
         big = 80 if self.match.rules.beginner else 120
         if not darts or s.result == "bust" or not (s.result or not self.mode and s.score >= big):
@@ -382,7 +387,8 @@ class Game(Session):
     def tick(self, now):
         """Datorns kast, ett steg i taget. Anropas ofta från en egen tråd."""
         with self.lock:
-            if self.drill or self.training or not self._bot_turn():
+            self._night(now)
+            if self.drill or self.training or not self._bot_turn() or self.coop and self.paused:
                 self.bot = None
                 return
             turn = len(self.match.turns)
@@ -406,7 +412,29 @@ class Game(Session):
             else:
                 self._end_turn()
 
+    def _night(self, now):
+        """Klockan i zombieläget. Den står stilla när ingen tittar, när en ruta är öppen och när en pil rättas."""
+        gone, self.ticked = now - (self.ticked if self.ticked is not None else now), now
+        if not self.coop or self.match.finished or self.paused or self.drill or self.training or now - self.polled > 2 or now - self.busy < 0.5:
+            return
+        if time.monotonic() - self.updated < 2 and (self.cal is None or self.want_calibration):
+            return  # kameran kan inte läsa pilar än
+        was = self.match.clock
+        self.match.clock += min(0.5, gone)
+        s = self.match.state()
+        for at, n in s.shared["bites"]:
+            if was < at <= self.match.clock:
+                self._emit("infected", field=n, sick=self.match.board(s)["sick"])
+        if s.result:
+            self._end_turn()
+        elif int(self.match.clock) // 5 != int(was) // 5:
+            self._save(profile=False)
+
     # --- spelet
+
+    @property
+    def coop(self):
+        return getattr(self.match, "coop", False)
 
     @property
     def mode(self):
@@ -442,6 +470,8 @@ class Game(Session):
 
     def _polite(self, who, crowd):
         """Publiken håller på människorna och firar inte datorns vinster."""
+        if self.coop:
+            return crowd  # datorn är med i laget
         if self.mode and who in self.bots and len(self.bots) < len(self.match.names):
             crowd = publik.about_bot(crowd)
         return "clap" if who in self.bots and len(self.bots) < len(self.match.names) and str(crowd).startswith("win") else crowd
@@ -506,7 +536,7 @@ class Game(Session):
         self.before = {key(n): self._level(n) for i, n in enumerate(match.names) if i not in self.bots}
         self.match, self.match_id, self.drill, self.training = match, self._new_id(), None, None
         self.called, self.bot, self.highlights = {}, None, []
-        self.current, self.done = [], True
+        self.current, self.done, self.paused = [], True, False
         self._emit("start")
         self._emit_turn(new_leg=True)
         self._save()
@@ -617,6 +647,11 @@ class Game(Session):
             self._announce()
             self._save()
             return {}
+        if path == "/pause":
+            if not self.coop or self.match.finished:
+                return None
+            self.paused = not self.paused
+            return {}
         if path == "/next":
             if self._bot_turn() and not self.match.state().full:
                 return None
@@ -654,6 +689,8 @@ class Game(Session):
             "can_undo": len(m.turns) > 1 or bool(m.turns[-1]), "tension": 0 if m.finished else lagen.tension(m, s), "swell": 0,
             "players": [{"name": q.name, "bot": self.bots.get(i), "darts": q.darts, "left": q.left} for i, q in enumerate(s.players)],
         }
+        if self.coop:
+            out["clock"] = {"t": round(m.clock, 2), "paused": self.paused}
         out["swell"] = 0 if m.finished else max(lagen.stake(m, s), out["tension"] - 0.5 if not s.full else 0)
         return out
 

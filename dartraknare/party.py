@@ -151,6 +151,25 @@ class Erovra(_Party):
 
 # --- derby
 
+FENCE = 5  # var femte steg är ett staket: den som hoppat det kan inte skickas tillbaka förbi
+OWN = {2: 3, 3: 2, 4: 2}  # egna fält per spelare, annars ett
+SPECIAL = {"gasa": 4, "sno": 4, "bromsa": 4}  # du fram, ta stegen från ledaren, ledaren bakåt
+
+
+def _spread(n, rng):
+    """Fält till de tävlande och specialfälten, utspridda så att samma sort aldrig ligger bredvid varandra."""
+    kinds = [i for i in range(n) for _ in range(OWN.get(n, 1))] + [k for k, many in SPECIAL.items() for _ in range(many)]
+    while True:
+        left, ring = kinds + [None] * (FIELDS - len(kinds)), []
+        while left:
+            free = [k for k in left if k is None or not ring or k != ring[-1]]
+            if not free:
+                break
+            ring.append(rng.choice(free))
+            left.remove(ring[-1])
+        if not left and (ring[0] is None or ring[0] != ring[-1]):
+            return {str(number): k for number, k in zip(SECTORS, ring) if k is not None}
+
 
 class Derby(_Party):
     mode = "derby"
@@ -158,45 +177,82 @@ class Derby(_Party):
 
     def __init__(self, names, rules=None, seed=None):
         super().__init__(names, rules)
-        if len(self.rules.numbers) != len(self.names):
-            self.rules = replace(self.rules, numbers=random.Random(seed).sample(range(1, 21), len(self.names)))
+        if not self.rules.fields:
+            if len(self.rules.numbers) == len(self.names):  # sparad innan specialfälten fanns
+                self.rules = replace(self.rules, fields={str(n): i for i, n in enumerate(self.rules.numbers)})
+            else:
+                self.rules = replace(self.rules, fields=_spread(len(self.names), random.Random(seed)))
 
     def _start(self, i):
-        return {"number": self.rules.numbers[i], "pos": 0, "moved": 0}
+        return {"pos": 0, "moved": 0, "safe": 0}
 
     def _fresh(self, s, prev):
         for e in s.extra:
             e["moved"] = 0
 
+    def _ranked(self, s):
+        """Motståndarna, ledaren först. Vid lika går den som kastar härnäst före."""
+        n = len(s.players)
+        return sorted(((s.current + k) % n for k in range(1, n)), key=lambda i: -s.extra[i]["pos"])
+
+    def _move(self, s, i, steps):
+        """Hur långt det faktiskt blev: aldrig bakom senaste staketet eller förbi målet."""
+        e = s.extra[i]
+        new = max(e["safe"], min(self.rules.length, e["pos"] + steps))
+        e["safe"] = max(e["safe"], new // FENCE * FENCE)
+        e["moved"], e["pos"] = new - e["pos"], new
+        return e["moved"]
+
     def _dart(self, s, name):
         number, w = _split(name)
         self._fresh(s, s.current)
-        who = s.current if number == 25 else next((i for i, e in enumerate(s.extra) if e["number"] == number), None)
-        if who is None:
+        me, kind = s.current, "gasa" if number == 25 else self.rules.fields.get(str(number))
+        if kind is None:
             return 0, "", 0
-        e = s.extra[who]
-        new = min(self.rules.length, e["pos"] + w) if who == s.current else max(0, e["pos"] - w)
-        e["moved"], e["pos"] = new - e["pos"], new
-        if who == s.current:
+        if kind in ("gasa", me):
+            self._move(s, me, w)
             return 0, f"{w} steg fram!", min(3, w + 1)
-        if not e["moved"]:
-            return 0, "", 0
-        return 0, f"{s.players[who].name} backar {-e['moved']}", min(3, 1 - e["moved"])
+        ranked = self._ranked(s)
+        if kind == "sno":
+            took = -self._move(s, ranked[0], -w)
+            if not took:
+                return 0, "Ledaren är säker", 1
+            self._move(s, me, took)
+            return 0, f"Snor {took} av {s.players[ranked[0]].name}!", min(4, 2 + took)
+        if kind == "bromsa":
+            back = -self._move(s, ranked[0], -w)
+            return (0, f"{s.players[ranked[0]].name} backar {back}", min(3, 1 + back)) if back else (0, "Ledaren är säker", 1)
+        return 0, f"Oj! {s.players[kind].name} får {self._move(s, kind, w)}", 0  # en motståndares fält flyttar motståndaren
 
     def _winner(self, s):
-        return s.current if s.extra[s.current]["pos"] >= self.rules.length else None
+        order = [s.current, *range(len(s.players))]
+        return next((i for i in order if s.extra[i]["pos"] >= self.rules.length), None)
 
     def board(self, s):
-        return {"length": self.rules.length, "players": [dict(e) for e in s.extra]}
+        mine = lambda i: [n for n in SECTORS if self.rules.fields.get(str(n)) == i]
+        return {"length": self.rules.length, "fence": FENCE, "fields": dict(self.rules.fields), "players": [{**e, "numbers": mine(i)} for i, e in enumerate(s.extra)]}
+
+    def _value(self, s, number):
+        """Vad en enkel i fältet är värd för den som kastar."""
+        kind, ranked = self.rules.fields.get(str(number)), self._ranked(s)
+        lead = s.extra[ranked[0]]["pos"]
+        danger = 1.0 if lead >= self.rules.length - 3 and lead - s.extra[s.current]["pos"] >= 3 else 0.0
+        loose = lead > s.extra[ranked[0]]["safe"]  # går det att skicka tillbaka ledaren?
+        if kind is None:
+            return 0.0
+        if kind in ("gasa", s.current):
+            return 1.0
+        if kind == "sno":
+            return 1.4 + danger if loose else 0.0
+        if kind == "bromsa":
+            return 0.6 + danger if loose else 0.0
+        return -0.8 - (2 if s.extra[kind]["pos"] >= self.rules.length - 3 else 0)  # skänk inte bort segern
 
     def _aim(self, s, weak=False):
-        me = s.extra[s.current]
-        pick = me
-        rival = max((e for i, e in enumerate(s.extra) if i != s.current), key=lambda e: e["pos"])
-        # Knuffa tillbaka ledaren bara när hen är nära mål och långt före
-        if rival["pos"] >= self.rules.length - 3 and rival["pos"] - me["pos"] >= 5:
-            pick = rival
-        return f"{'S' if weak else 'T'}{pick['number']}"
+        value = [self._value(s, n) for n in SECTORS]
+        # Grannarna räknas med, för pilen hamnar ofta bredvid
+        best = max(range(FIELDS), key=lambda i: value[i] + (0.45 if weak else 0.2) * (value[i - 1] + value[(i + 1) % FIELDS]))
+        return f"{'S' if weak else 'T'}{SECTORS[best]}"
 
     def _tension(self, s):
         level = 0.6 * (max(e["pos"] for e in s.extra) / self.rules.length) ** 2

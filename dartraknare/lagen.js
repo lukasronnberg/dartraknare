@@ -87,21 +87,23 @@ const Modes = (() => {
     `<svg viewBox="0 0 24 34"${i >= left && i < was ? ' class="lost"' : ""}><path class="glass${i < left ? " full" : ""}" d="${glass}"/>${i < left ? `<g${i >= was ? ' class="lg-fill"' : ""}>${beer}</g>` : i < was ? `<g class="lg-drop">${beer}</g>` : ""}</svg>`).join("")}</div>`;
   const dagger = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3l-3 8-7 7-5-5 7-7zM4 14l6 6M7 17l-4 4"/></svg>`;
 
+  const ring = m => m.rules.whole ? "S" : "D", want = (m, p) => m.rules.whole ? p.number : `D${p.number}`;
   function killer(m, old) {
     const b = m.board, n = m.players.length, max = lives(m);
     const cols = n > 4 ? Math.ceil(n / 2) : n;
     return `<div class="lg-killer" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${b.players.map((p, i) => {
       const was = old?.players[i];
-      const target = !p.out && i !== m.current && m.aim === `D${p.number}`;
+      const target = !p.out && i !== m.current && m.aim === `${ring(m)}${p.number}`;
       const cls = [i === m.current && "now", p.killer && !p.out && "is-killer", p.out && "out", target && "target"].filter(Boolean).join(" ");
-      const status = p.out ? "Utslagen" : p.killer ? `${dagger}Killer` : target ? `Sikta här: D${p.number}` : `Behöver D${p.number}`;
+      const status = p.out ? "Utslagen" : p.killer ? `${dagger}Killer` : target ? `Sikta här: ${want(m, p)}` : `Behöver ${want(m, p)}`;
       return `<div class="lg-card ${cls}" style="--own:${col(i)}"><div class="lg-in"><span class="lg-who">${esc(m.players[i].name)}</span><b class="lg-nr" aria-label="Nummer ${p.number}">${p.number}</b>${glasses(p.lives, was ? was.lives : p.lives, max)}<span class="lg-status${was && p.killer && !was.killer ? " lg-pop" : ""}">${status}</span></div></div>`;
     }).join("")}</div>`;
   }
 
   const views = { cricket, clock, killer }, added = {};
   /* Partylägena lägger till sig själva härifrån */
-  function add(id, mode) { added[id] = mode; names[id] = mode.name; views[id] = mode.view; }
+  const extra = {};
+  function add(id, mode) { added[id] = mode; for (const k of ["finish", "infected"]) if (mode[k]) extra[k] = mode[k]; names[id] = mode.name; views[id] = mode.view; }
   const order = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
   const rings = () => (typeof radii !== "undefined" && radii) || [6.9, 17.1, 97.5, 108.5, 160.3, 171.7];
   function sector(n, r0 = rings()[1], r1 = rings()[5]) {
@@ -126,7 +128,7 @@ const Modes = (() => {
     const p = m.board.players[i];
     if (m.mode === "cricket") return { big: String(p.points), label: "poäng" };
     if (m.mode === "clock") return p.pos >= m.board.targets.length ? { big: "Klar", label: "hela varvet" } : { big: short(m.board.targets[p.pos]), label: "nästa mål" };
-    return { big: String(p.lives), label: p.out ? "utslagen" : p.killer ? "liv, killer" : `liv, behöver D${p.number}` };
+    return { big: String(p.lives), label: p.out ? "utslagen" : p.killer ? "liv, killer" : `liv, behöver ${want(m, p)}` };
   }
 
   function facts(m, i) {
@@ -148,5 +150,5 @@ const Modes = (() => {
       `<tr><td>${esc(p.name)}${i === m.winner ? " (vinnare)" : ""}</td>${cells(i).map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</table>`;
   }
 
-  return { names, render, headline, table, summary, add, about: id => added[id]?.about ?? "", esc, col, sector, radii: rings };
+  return { finish: m => extra.finish(m), infected: e => extra.infected(e), names, render, headline, table, summary, add, about: id => added[id]?.about ?? "", esc, col, sector, radii: rings };
 })();

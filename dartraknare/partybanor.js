@@ -29,25 +29,32 @@
     const jockey = `<g class="pb-jockey" transform="translate(${sx} ${sy})"><path class="pb-rider" d="M-9 1Q-11 -11 3 -15L13 -11L19 -3L14 0L8 -6L3 -3L10 4L4 6Z"/><circle class="pb-rider" cx="10" cy="-18" r="6.5"/><path class="pb-cap" d="M3.500 -19Q4 -27 12 -26Q17 -24 17 -20L23 -19L17 -17.500Z"/></g>`;
     return `<svg class="pb-beast" viewBox="0 -4 110 70" aria-label="${a.name}" role="img"><g class="pb-halo">${shape}</g><g class="pb-coat">${shape}</g>${jockey}</svg>`;
   }
+  const ICON = { // framåtpilar, tjuvmask och stoppskylt
+    gasa: `<path d="M-6 0L0 -6L6 0M-6 6L0 0L6 6"/>`,
+    sno: `<path class="solid" d="M-9 -3Q0 -6 9 -3Q10 4 5 4Q2 4 0 1Q-2 4 -5 4Q-10 4 -9 -3Z"/><circle class="hole" cx="-4.500" cy="-.5" r="1.600"/><circle class="hole" cx="4.500" cy="-.5" r="1.600"/>`,
+    bromsa: `<path d="M-7 0H7"/>`,
+  };
   function derby(m, old) {
     const b = m.board, len = b.length;
-    const rows = b.players.map((p, i) => {
+    const tag = marks(m.players), rows = b.players.map((p, i) => {
       const was = old?.players[i], d = was ? p.pos - was.pos : 0, now = i === m.current;
       const at = v => n2(Math.min(v, len) / len * 100);
       const win = p.pos >= len;
       return `<div class="pb-lane${now ? " now" : ""}${win ? " won" : ""}" style="--own:${col(i)}">
-        <b class="pb-nr" aria-label="Bana nummer ${p.number}">${p.number}</b><span class="pb-name">${esc(m.players[i].name)}</span>
-        <div class="pb-track" style="--len:${len}"><div class="pb-run${d ? d > 0 ? " pb-fwd" : " pb-back" : ""}" style="transform:translateX(${at(p.pos)}%);--from:${was ? at(was.pos) : at(p.pos)}%"><div class="pb-mount">${beast(i)}</div>${d ? `<span class="pb-delta${d < 0 ? " minus" : ""}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : ""}</div></div>
+        <b class="pb-nr" aria-label="Fält ${p.numbers.join(", ")}">${esc(tag[i])}</b><span class="pb-name">${esc(m.players[i].name)}</span>
+        <div class="pb-track" style="--len:${len}">${Array.from({ length: Math.ceil(len / b.fence) - 1 }, (_, k) => `<i class="pb-fence${p.safe >= (k + 1) * b.fence ? " past" : ""}" style="--x:${n2((k + 1) * b.fence / len * 100)}"></i>`).join("")}<div class="pb-run${d ? d > 0 ? " pb-fwd" : " pb-back" : ""}" style="transform:translateX(${at(p.pos)}%);--from:${was ? at(was.pos) : at(p.pos)}%"><div class="pb-mount">${beast(i)}</div>${d ? `<span class="pb-delta${d < 0 ? " minus" : ""}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : ""}</div></div>
         <span class="pb-pos"><b>${p.pos}</b>/${len}</span></div>`;
     }).join("");
-    return `<div class="pb-derby" style="--n:${b.players.length}">${rows}<i class="pb-finish" aria-label="Mål"></i></div>`;
+    const key = [["gasa", "Du går fram"], ["sno", "Sno från främsta rivalen"], ["bromsa", "Främsta rivalen backar"]].filter(([k]) => Object.values(b.fields).includes(k));
+    return `<div class="pb-race"><div class="pb-derby" style="--n:${b.players.length}">${rows}<i class="pb-finish" aria-label="Mål"></i></div>
+      <ul class="pb-key">${key.map(([k, t]) => `<li><svg viewBox="-14 -14 28 28" class="pb-spec ${k}"><g class="pb-badge"><circle r="12.500"/>${ICON[k]}</g></svg>${t}</li>`).join("")}<li><i class="pb-fence past"></i>Hit backar du som längst</li></ul></div>`;
   }
   function derbyBoard(m, old) {
-    const tag = marks(m.players), [, , , t1, d0] = Modes.radii();
-    return m.board.players.map((p, i) => {
-      const a = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5].indexOf(p.number) * 18 * Math.PI / 180;
-      const r = (t1 + d0) / 2, hit = old && old.players[i].pos !== p.pos;
-      return `<g class="pb-own${i === m.current ? " now" : ""}${hit ? " pb-flash" : ""}"><path d="${Modes.sector(p.number)}" style="fill:${col(i)}"/><g transform="translate(${n2(r * Math.sin(a))} ${n2(-r * Math.cos(a))})"><circle r="13" style="fill:${col(i)}"/><text y="1">${esc(tag[i])}</text></g></g>`;
+    const tag = marks(m.players), [, , , t1, d0] = Modes.radii(), r = (t1 + d0) / 2, order = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+    const last = old && (m.turn ?? []).at(-1)?.field;
+    return Object.entries(m.board.fields).map(([n, who]) => {
+      const a = order.indexOf(+n) * 18 * Math.PI / 180, own = typeof who === "number", hit = last && last !== "BULL" && last.slice(1) === n;
+      return `<g class="${own ? "pb-own" : `pb-spec ${who}`}${who === m.current ? " now" : ""}${hit ? " pb-flash" : ""}"><path d="${Modes.sector(n)}"${own ? ` style="fill:${col(who)}"` : ""}/><g class="pb-badge" transform="translate(${n2(r * Math.sin(a))} ${n2(-r * Math.cos(a))})"><circle r="13"${own ? ` style="fill:${col(who)}"` : ""}/>${own ? `<text y="1">${esc(tag[who])}</text>` : ICON[who]}</g></g>`;
     }).join("");
   }
 
@@ -297,11 +304,11 @@
   /* ---------- Anmälan ---------- */
   Modes.add("derby", {
     name: "Derby",
-    about: "Träffa ditt nummer för att gå framåt, en motståndares för att skicka den bakåt. 25 ger 1 steg, bull 2, först i mål vinner.",
+    about: "Dina fält, gasa och bull tar dig framåt. Motståndarnas fält hjälper dem. Masken snor steg från din främsta rival, stoppskylten skickar rivalen bakåt. Ett passerat staket är säkrat.",
     view: derby, board: derbyBoard,
     headline: (m, i) => ({ big: String(m.board.players[i].pos), label: `av ${m.board.length} steg` }),
-    facts: (m, i) => [`nummer <b>${m.board.players[i].number}</b>`],
-    summary: m => [["Nummer", "Steg", "Pilar"], i => [m.board.players[i].number, m.board.players[i].pos, darts(m, i)]]
+    facts: (m, i) => [`fält <b>${m.board.players[i].numbers.join(", ")}</b>`],
+    summary: m => [["Fält", "Steg", "Pilar"], i => [m.board.players[i].numbers.join(", "), m.board.players[i].pos, darts(m, i)]]
   });
   Modes.add("tornet", {
     name: "Riv tornet",

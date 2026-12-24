@@ -313,3 +313,16 @@ def test_sounds_and_tension():
     assert sound(k, "MISS", [0, -171]) == "oh"
     assert sound(k, "D2") == "win_match" and lagen.tension(k, k.state()) == 0
     assert lagen.on_total(k, k.state()) == ""
+
+
+def test_killer_whole_fields():
+    m = make("killer", ["A", "B"], {"lives": 2, "whole": True}, seed=1)
+    m.rules.numbers = [1, 2]
+    assert lagen.aim(m, m.state()) == "S1"
+    add(m, "S1 T2 S2")
+    s = m.state()
+    assert [d["effect"] for d in s.turn] == ["Killer!", "−1 liv för B", "B ute!"] and s.winner == 0
+    m = make("killer", ["A", "B"], {"lives": 2, "whole": True}, seed=1)
+    m.rules.numbers = [1, 2]
+    add(m, "25 BULL MISS")
+    assert not any(d["effect"] for d in m.state().turn)

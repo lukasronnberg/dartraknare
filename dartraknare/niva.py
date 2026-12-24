@@ -105,8 +105,11 @@ def _mode(match, me):
     darts = sum(s.players[i].darts for i in me)
     done = s.result == "match"
     team = 2 if match["mode"] == "trerad" else len(m.names)  # i Tre i rad vinner hela laget
-    won = done and len(m.names) > 1 and any(i % team == s.winner % team for i in me)
-    marks = [f"mode:{match['mode']}"] + (["bot"] if won and match.get("bots") else [])
+    if getattr(m, "coop", False):
+        won = done and s.winner is not None  # alla vann tillsammans
+    else:
+        won = done and len(m.names) > 1 and any(i % team == s.winner % team for i in me)
+    marks = [f"mode:{match['mode']}"] + (["bot"] if won and match.get("bots") and not getattr(m, "coop", False) else [])
     r = _result([(f"{darts} pilar", darts), ("Matchen spelad klart", DONE * done), ("Vinst", WIN * won)], marks)
     r["darts"] = darts
     return r

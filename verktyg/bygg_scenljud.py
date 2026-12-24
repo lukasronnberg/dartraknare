@@ -346,7 +346,8 @@ if __name__ == "__main__":
             FILES.setdefault(f.stem, f)  # tools_* finns i två paket och används inte
     OUT.mkdir(exist_ok=True)
     for f in OUT.glob("*.wav"):
-        f.unlink()
+        if not f.name.startswith("z_"):  # zombierna byggs av bygg_zombieljud.py
+            f.unlink()
     for build in (hits, replay, erovra, tre_i_rad, derby, tornet, ormar, limbo, klassiska, knappar, traning):
         build()
     print(len(list(OUT.glob("*.wav"))), "ljud")

@@ -22,7 +22,7 @@ LEVELS = {
 SIGMA = ((13, 50.0), (20, 36.5), (30, 26.5), (45, 18.4), (60, 13.2))
 WEAK = 50  # upp till detta snitt siktar man säkert på stora fält
 NERVES = 14.0  # minsta spridning i Limbo, mm
-PARTY = ("erovra", "derby", "tornet", "ormar", "limbo", "trerad")
+PARTY = ("erovra", "derby", "tornet", "ormar", "limbo", "trerad", "zombie")
 LEAVES = (32, 40, 16, 24, 36, 20, 8, 28, 12, 4, 38, 34, 30, 26, 22, 18, 14, 10, 6, 2)
 SX, SY, DRIFT, GAP, EDGE = 0.92, 1.08, 0.3, 5.0, 255.0
 
@@ -111,15 +111,15 @@ def _clock(match, state, board, average):
     return f"T{target}" if jump and average > WEAK else f"S{target}"
 
 
-def _killer(state, board):
+def _killer(state, board, ring="D"):
     me = board["players"][state.current]
     if not me.get("killer"):
-        return f"D{me['number']}"
+        return f"{ring}{me['number']}"
     foes = [p for i, p in enumerate(board["players"]) if i != state.current and not p.get("out")]
     if not foes:
-        return f"D{me['number']}"
+        return f"{ring}{me['number']}"
     # Farligast först: andra killers, sedan den med minst liv
-    return f"D{min(foes, key=lambda p: (not p.get('killer'), p['lives']))['number']}"
+    return f"{ring}{min(foes, key=lambda p: (not p.get('killer'), p['lives']))['number']}"
 
 
 def _party(match, state, average, rng):
@@ -129,7 +129,7 @@ def _party(match, state, average, rng):
         choices = match._choices(state)
         n = rng.choice([n for value, n in choices if value >= choices[0][0] - 1])
         return f"{'S' if weak else 'T'}{n}"
-    return match._aim(state, weak)
+    return match._aim(state, weak) or "BULL"  # inga zombier just nu
 
 
 def aim_for(match, state, average, rng=None):
@@ -139,7 +139,7 @@ def aim_for(match, state, average, rng=None):
     if mode == "clock":
         return _clock(match, state, match.board(state), average)
     if mode == "killer":
-        return _killer(state, match.board(state))
+        return _killer(state, match.board(state), "S" if getattr(match.rules, "whole", False) else "D")
     if mode in PARTY:
         return _party(match, state, average, rng)
     return _x01(match, state, average)

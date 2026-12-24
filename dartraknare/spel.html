@@ -6,7 +6,7 @@
 <title>Darträknare</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><clipPath id='c'><rect width='32' height='32' rx='7'/></clipPath></defs><g clip-path='url(%23c)'><path fill='%23d93a0c' d='M0 0h32v32H0z'/><path fill='%232433d6' d='M20 0h12v32H13z'/></g><circle cx='16' cy='16' r='12.5' fill='%23140a1c'/><circle cx='16' cy='16' r='8' fill='none' stroke='%23fff6ec' stroke-width='3.4'/><circle cx='16' cy='16' r='3.4' fill='%23ffc531'/></svg>">
 <link rel="stylesheet" href="/spel.css">
-<link rel="stylesheet" href="/lagen.css"><link rel="stylesheet" href="/partyfalt.css"><link rel="stylesheet" href="/partybanor.css">
+<link rel="stylesheet" href="/lagen.css"><link rel="stylesheet" href="/partyfalt.css"><link rel="stylesheet" href="/partybanor.css"><link rel="stylesheet" href="/zombie.css">
 <link rel="stylesheet" href="/repris.css">
 <link rel="stylesheet" href="/traning.css">
 </head>
@@ -22,12 +22,15 @@
       <div class="row" id="known" aria-label="Sparade profiler"></div>
       <div class="row"><button type="button" class="quiet" id="add-player">Lägg till spelare</button><button type="button" class="quiet" id="add-bot">Lägg till datorn</button></div>
     </fieldset>
-    <fieldset class="mode-pick"><legend>Spel</legend><div class="seg" data-rule="mode" data-options="501:501,cricket:Cricket,clock:Around the Clock,killer:Killer"></div><div class="seg" data-rule="mode" data-options="erovra:Erövra,derby:Derby,tornet:Riv tornet,ormar:Ormar och stegar,limbo:Limbo,trerad:Tre i rad"></div><p id="mode-about"></p></fieldset>
+    <fieldset class="mode-pick"><legend>Spel</legend><div class="seg" data-rule="mode" data-options="501:501,cricket:Cricket,clock:Around the Clock,killer:Killer"></div><div class="seg" data-rule="mode" data-options="erovra:Erövra,derby:Derby,tornet:Riv tornet,ormar:Ormar och stegar,limbo:Limbo,trerad:Tre i rad"></div><div class="seg" data-rule="mode" data-options="zombie:Zombienatten (tillsammans)"></div><p id="mode-about"></p></fieldset>
     <div class="rules">
       <fieldset data-for="cricket"><legend>Variant</legend><div class="seg" data-rule="cutthroat" data-options="false:Vanlig,true:Cutthroat"></div></fieldset>
       <fieldset data-for="clock"><legend>Dubbel och trippel</legend><div class="seg" data-rule="jump" data-options="false:Ett steg,true:Hoppar 2 och 3 steg"></div></fieldset>
       <fieldset data-for="erovra"><legend>Rundor</legend><div class="seg" data-rule="rounds" data-options="5,8,12"></div></fieldset>
       <fieldset data-for="derby"><legend>Banans längd</legend><div class="seg" data-rule="length" data-options="10:Kort,15:Lagom,20:Lång"></div></fieldset>
+      <fieldset data-for="killer"><legend>Träffar som räknas</legend><div class="seg" data-rule="whole" data-options="false:Bara dubblar,true:Hela fältet"></div></fieldset>
+      <fieldset data-for="zombie"><legend>Nattens längd</legend><div class="seg" data-rule="minutes" data-options="3:3 min,5:5 min,8:8 min"></div></fieldset>
+      <fieldset data-for="zombie"><legend>Zombierna</legend><div class="seg" data-rule="pace" data-options="1:Lugna,2:Lagom,3:Tuffa"></div></fieldset>
       <fieldset data-for="killer limbo"><legend>Liv</legend><div class="seg" data-rule="lives" data-options="1,2,3,4,5"></div></fieldset>
       <fieldset data-for="501"><legend>Poäng</legend><div class="seg" data-rule="start" data-options="301,501,701"></div></fieldset>
       <fieldset data-for="501"><legend>Leg för att vinna setet</legend><div class="seg" data-rule="legs" data-options="1,2,3,4,5"></div></fieldset>
@@ -183,7 +186,7 @@
 <script src="/scen.js"></script>
 <script src="/kast3d.js"></script>
 <script src="/repris.js"></script>
-<script src="/lagen.js"></script><script src="/partyfalt.js"></script><script src="/partybanor.js"></script>
+<script src="/lagen.js"></script><script src="/partyfalt.js"></script><script src="/partybanor.js"></script><script src="/zombie.js"></script>
 <script src="/spel.js"></script>
 <script src="/profil.js"></script>
 <script src="/ovning.js"></script>

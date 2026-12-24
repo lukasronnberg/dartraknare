@@ -25,7 +25,7 @@ def play(m, *turns):
 def game(mode, names="AB", **options):
     m = make(mode, list(names), options, seed=1)
     if mode == "derby":
-        m.rules.numbers = [1, 2, 3, 4, 5, 6, 7, 8][: len(names)]
+        m.rules.fields = {str(i + 1): i for i in range(len(names))} | {"10": "gasa", "11": "sno", "12": "bromsa"}
     if mode == "trerad":
         m.rules.numbers = [1, 2, 3, 4, 5, 6, 7, 8]  # rutorna: 1 2 3 / 4 bull 5 / 6 7 8
     if mode == "ormar":
@@ -136,19 +136,50 @@ def test_erovra_extra_rounds_then_lowest_index():
 # --- derby
 
 
-def test_derby_moves():
+def pos(m):
+    return [p["pos"] for p in board(m)["players"]]
+
+
+def test_derby_own_field_boost_and_gift():
+    m = game("derby", length=20)
+    add(m, "S1 25 D10")
+    assert pos(m) == [4, 0] and effects(m) == ["1 steg fram!", "1 steg fram!", "2 steg fram!"]
+    m.end_turn()
+    add(m, "D1 S15 S2")  # A:s fält hjälper A
+    assert pos(m) == [6, 1] and effects(m) == ["Oj! A får 2", "", "1 steg fram!"]
+
+
+def test_derby_steal_brake_and_fence():
+    m = game("derby", "ABC", length=20)
+    play(m, "T1 T1 S1", "S2")  # A 7, B 1
+    add(m, "S11 D12 S12")
+    assert effects(m) == ["Snor 1 av A!", "A backar 1", "Ledaren är säker"]  # A stannar vid staketet på 5
+    assert pos(m) == [5, 1, 1]
+
+
+def test_derby_gift_can_hand_over_the_win():
     m = game("derby", length=10)
-    add(m, "T1 25 BULL")
-    assert board(m)["players"][0] == {"number": 1, "pos": 6, "moved": 2} and effects(m)[0] == "3 steg fram!"
-    m.end_turn()
-    add(m, "D1")
-    assert board(m)["players"][0]["pos"] == 4 and effects(m) == ["A backar 2"]
-    add(m, "T1 D1")
-    assert board(m)["players"][0]["pos"] == 0 and effects(m)[-1] == "A backar 1"
-    m.end_turn()
-    play(m, "T1 T1 T1", "MISS")
-    add(m, "D1")
-    assert m.state().winner == 0 and board(m)["players"][0]["pos"] == 10
+    play(m, "T1 T1 T1", "MISS", "MISS")
+    add(m, "S1")
+    assert m.state().winner == 0 and pos(m)[0] == 10
+
+
+def test_derby_old_saves_keep_their_numbers():
+    d = game("derby").to_json()
+    d["rules"].pop("fields")
+    d["rules"]["numbers"] = [7, 9]
+    m = lagen.load(d)
+    assert m.rules.fields == {"7": 0, "9": 1} and board(m)["players"][1]["numbers"] == [9]
+
+
+@pytest.mark.parametrize("names", ["AB", "ABC", "ABCD", "ABCDE", "ABCDEFGH"])
+def test_derby_fields_are_spread_out(names):
+    for seed in range(30):
+        f = make("derby", list(names), seed=seed).rules.fields
+        ring = [f.get(str(n)) for n in party.SECTORS]
+        assert all(ring[i] is None or ring[i] != ring[i - 1] for i in range(20))
+        assert {k: ring.count(k) for k in party.SPECIAL} == party.SPECIAL
+        assert {ring.count(i) for i in range(len(names))} == {party.OWN.get(len(names), 1)}
 
 
 # --- tornet
@@ -327,7 +358,9 @@ def test_round_trip_rematch_and_old_saves(mode):
     assert type(n) is type(m) and n.rules == m.rules and n.state() == m.state() and n.board(n.state()) == m.board(m.state())
     again = make(mode, m.names, vars(m.rules), seed=4)
     assert (again.rules.rounds, again.rules.length, again.rules.lives) == (5, 10, 2)
-    if mode in ("derby", "trerad"):
+    if mode == "derby":
+        assert again.rules.fields != m.rules.fields
+    if mode == "trerad":
         assert again.rules.numbers != m.rules.numbers
     if mode == "ormar":
         assert again.rules.jumps != m.rules.jumps

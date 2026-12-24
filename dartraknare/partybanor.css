@@ -5,7 +5,7 @@
 .pb-coat { fill: var(--own); stroke: var(--own); stroke-linecap: round; stroke-linejoin: round; }
 
 /* Derby */
-.pb-derby { --h: min(calc(88cqh / var(--n)), 11cqw); --flag: 2.4cqw; position: relative; display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); gap: .8cqh; height: 100%; }
+.pb-derby { --h: min(calc(78cqh / var(--n)), 11cqw); --flag: 2.4cqw; position: relative; display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); gap: .8cqh; height: 100%; }
 .pb-lane { position: relative; display: grid; grid-template-columns: 8cqw 15cqw minmax(0, 1fr) 9cqw; align-items: center; column-gap: .8cqw; min-height: 0; background: var(--ink); border-radius: 6px; overflow: hidden; }
 .pb-lane.now { background: var(--raised); box-shadow: inset 0 0 0 3px var(--amber); }
 .pb-nr { align-self: stretch; display: flex; align-items: center; justify-content: center; background: var(--own); color: #fff; font: italic 900 max(20px, min(calc(var(--h) * .82), 7cqw)) / 1 var(--digits); }
@@ -42,7 +42,21 @@
 .pb-fwd .pb-delta, .pb-back .pb-delta { animation: pb-note 2.2s ease-out; }
 @keyframes pb-note { 0% { opacity: 0; transform: scale(.9); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
+.pb-race { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 1.6cqh; height: 100%; }
+.pb-key { display: flex; flex-wrap: wrap; gap: .3em 1.5em; margin: 0; padding: 0; list-style: none; font-size: max(15px, min(1.9cqw, 4cqh)); }
+.pb-key li { display: flex; align-items: center; gap: .45em; }
+.pb-key svg { width: 1.7em; height: 1.7em; }
+.pb-fence { position: absolute; bottom: 0; left: calc(var(--h) * 1.571 + (100% - var(--h) * 1.571) * var(--x) / 100 - 2px); width: 5px; height: 46%; background: var(--soft); opacity: .55; clip-path: polygon(50% 0, 100% 22%, 100% 100%, 0 100%, 0 22%); }
+.pb-fence.past { background: var(--amber); opacity: 1; }
+.pb-key .pb-fence { position: static; height: 1.3em; }
+
 /* Derby och ormar på tavlan */
+.pb-spec > path { fill: #140a1c; opacity: .55; stroke: var(--sk); stroke-width: 2; }
+.pb-spec.gasa { --sk: #ffc531; } .pb-spec.sno { --sk: #fff6ec; } .pb-spec.bromsa { --sk: #ff7a8a; }
+.pb-spec circle { fill: var(--sk); stroke: #140a1c; stroke-width: 2; }
+.pb-badge path { fill: none; stroke: #140a1c; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: 1; }
+.pb-badge .solid { fill: #140a1c; stroke: none; }
+.pb-spec .hole { fill: var(--sk); stroke: none; }
 .pb-own > path { opacity: .7; stroke: #fff; stroke-width: 1.5; }
 .pb-own.now > path { opacity: .9; stroke-width: 3.5; }
 .pb-own circle { stroke: #fff; stroke-width: 2; }

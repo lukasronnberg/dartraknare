@@ -21,3 +21,5 @@ Byggda med `verktyg/bygg_scenljud.py` av syntes och dessa paket, alla märkta CC
   - https://freesound.org/people/morganpurkis/sounds/397691/
   - https://freesound.org/people/Sonicorchestra/sounds/703938/
   - https://freesound.org/people/StephenSaldanha/sounds/165532/
+
+Filerna som börjar på `z_` (zombierna) är AI-röster från Gemini, bearbetade med `verktyg/bygg_zombieljud.py`.

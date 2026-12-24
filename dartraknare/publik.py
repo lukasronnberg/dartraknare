@@ -69,6 +69,8 @@ def stake(match, s):
     """0-1: hur mycket nästa pil kan avgöra. Styr hur starkt publikens "ooooh" är."""
     if s.result or s.full:
         return 0.0
+    if getattr(match, "coop", False):
+        return match._stake(s)  # går på klockan, inte bara på pilarna
     key = (len(match.turns), tuple(d["field"] for t in match.turns for d in t), len(s.turn))
     old = getattr(match, "_stake", None)
     if old and old[0] == key:
@@ -118,9 +120,10 @@ def _hit_derby(m, a, b, d):
     moved = [(i, y["pos"] - x["pos"]) for i, (x, y) in enumerate(zip(a.extra, b.extra)) if y["pos"] != x["pos"]]
     if not moved:
         return None
-    i, step = moved[0]
-    if i != a.current:  # knuffade tillbaka någon
-        return "steal" if a.extra[i]["pos"] >= m.rules.length - 5 else "tease"
+    i, step = min(moved, key=lambda x: x[1])
+    if i != a.current:  # knuffade tillbaka, snodde från eller bromsade någon
+        snatched = any(k == a.current for k, _ in moved)
+        return "steal" if snatched or a.extra[i]["pos"] >= m.rules.length - 5 else "tease"
     ahead = _lead(lambda s, i: s.extra[i]["pos"], a, b) and b.extra[i]["pos"] >= m.rules.length / 2
     return "cheer" if ahead else "nice_big" if step >= 3 else "nice"
 
@@ -134,6 +137,12 @@ def _hit_trerad(m, a, b, d):
     return "steal" if b.shared["last"] is not None and blocked else None
 
 
+def _hit_zombie(m, a, b, d):
+    if d["field"] == "BULL" and d["effect"]:
+        return "bomb"
+    return {"I sista stund!": "cheer", "Jätten är nere!": "cheer_big", "Fältet räddat!": "nice_big", "Knuff!": "clap_small"}.get(d["effect"])
+
+
 def _hit_limbo(m, a, b, d):
     if b.shared["now"] == "pass":
         return "cheer" if b.shared["sum"] <= 20 else "nice_big"
@@ -141,7 +150,7 @@ def _hit_limbo(m, a, b, d):
     return "nice_big" if value <= 3 and a.shared["bar"] <= 25 else "nice" if value <= 10 else "oh" if value > 20 else None
 
 
-HITS = {"erovra": _hit_erovra, "derby": _hit_derby, "killer": _hit_killer, "trerad": _hit_trerad, "limbo": _hit_limbo}
+HITS = {"erovra": _hit_erovra, "derby": _hit_derby, "killer": _hit_killer, "trerad": _hit_trerad, "limbo": _hit_limbo, "zombie": _hit_zombie}
 
 
 def on_hit(match, before, after):

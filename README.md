@@ -15,12 +15,12 @@ Throw a dart and it is scored, called and cheered. Pull the darts out and it is 
 3. **The tip.** Shadows start exactly where the tip ends, so simple differencing overshoots. An ensemble of three small CNNs, trained on hand-marked throws, points out the tip. Inference is plain NumPy; PyTorch is only needed for training.
 4. **Learning.** Every 300 throws the network retrains in the background on what it has seen, with the player's corrections weighing the most. The new network replaces the old one only if it is better on unseen throws at the 95 % level (exact one-sided McNemar test).
 
-**Accuracy.** On 832 throws that the network had not been trained on, 799 got the right field (96 %). Throws that nobody corrected count as right, so the true figure may be slightly lower. With a single camera, most remaining errors are darts within a millimetre of a wire or hidden behind another dart. So far, both retraining runs have kept the original network: the challengers were not significantly better.
+**Accuracy.** On 1,683 throws that the network had not been trained on, 1,609 got the right field (96 %). Throws that nobody corrected count as right, so the true figure may be slightly lower. With a single camera, most remaining errors are darts within a millimetre of a wire or hidden behind another dart. So far, all four retraining runs have kept the original network: none of the challengers was significantly better.
 
 ## What it does
 
 - **Games:** 301/501/701 with legs and sets, Cricket, Around the Clock and Killer.
-- **Party modes:** six games drawn on the board itself, such as Erövra, where you conquer and defend fields.
+- **Party modes:** seven games drawn on the board itself, such as Erövra, where you conquer and defend fields, and Zombienatten, where everyone defends the pub together against the clock.
 - **Computer opponents** at five levels, throwing 3D darts with a realistic scatter.
 - **An adaptive crowd.** It holds its breath before a match dart, groans when you miss it, and knows the rules of every mode.
 - **A caller** for every score from 0 to 180, with checkouts.

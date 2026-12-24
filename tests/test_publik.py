@@ -49,12 +49,13 @@ def test_erovra_last_field_is_the_match():
 
 
 def test_derby_teases_and_steals():
-    m = game("derby", numbers=[7, 9], length=10)
-    assert turn(m, "T7", "S7", "S3") == ["nice_big", "nice", "hum"]
-    assert throw(m, "S7") == ["tease"]
-    m = game("derby", numbers=[7, 9], length=10)
+    fields = {"7": 0, "9": 1, "3": "bromsa", "4": "sno"}
+    m = game("derby", fields=fields, length=10)
+    assert turn(m, "T7", "S7", "S15") == ["nice_big", "nice", "hum"]
+    assert throw(m, "S3", "S4", "S7") == ["tease", "steal", "ouch"]  # sist: gav bort ett steg
+    m = game("derby", fields=fields, length=10)
     turn(m, "T7", "T7", "S7")
-    assert lagen.stake(m, m.state()) == 0.5 and throw(m, "D7") == ["steal"]
+    assert lagen.stake(m, m.state()) == 0.5 and throw(m, "D3") == ["steal"]
 
 
 def test_killer_hits_hurt():
@@ -135,7 +136,7 @@ def play_out(mode, level, seed, beginner=False):
     return heard, stakes, spent
 
 
-@pytest.mark.parametrize("mode", list(lagen.MODES))
+@pytest.mark.parametrize("mode", [m for m in lagen.MODES if m != "zombie"])
 def test_whole_matches(mode):
     for seed, beginner in ((1, False), (2, True)):
         heard, stakes, spent = play_out(mode, "motionar", seed, beginner)

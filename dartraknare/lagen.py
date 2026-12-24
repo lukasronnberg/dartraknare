@@ -19,11 +19,15 @@ class Rules:
     beginner: bool = False
     cutthroat: bool = False  # cricket
     jump: bool = False  # clock
+    whole: bool = False  # killer: hela fältet räknas, inte bara dubbeln
     lives: int = 3  # killer, limbo
     numbers: list = field(default_factory=list)  # slumpade nummer: killer, derby, trerad
     rounds: int = 8  # erovra
     length: int = 15  # derby
     jumps: dict = field(default_factory=dict)  # ormar: {"från": till}
+    fields: dict = field(default_factory=dict)  # derby: {"nummer": spelarens plats eller sort}
+    minutes: int = 5  # zombie
+    pace: int = 2  # zombie: 1 lugnt, 3 tufft
 
 
 @dataclass
@@ -239,6 +243,10 @@ class Killer(_Mode):
         if len(self.rules.numbers) != len(self.names):
             self.rules = replace(self.rules, numbers=random.Random(seed).sample(range(1, 21), len(self.names)))
 
+    @property
+    def ring(self):
+        return "S" if self.rules.whole else "D"
+
     def _start(self, i):
         return {"number": self.rules.numbers[i], "lives": self.rules.lives, "killer": False, "out": False}
 
@@ -246,7 +254,7 @@ class Killer(_Mode):
         return s.extra[i]["out"]
 
     def _dart(self, s, name):
-        if not name.startswith("D"):
+        if name in ("MISS", "25", "BULL") or not (self.rules.whole or name[0] == "D"):
             return 0, "", 0
         number, me = int(name[1:]), s.extra[s.current]
         hit = next((i for i, e in enumerate(s.extra) if e["number"] == number and not e["out"]), None)
@@ -273,11 +281,11 @@ class Killer(_Mode):
     def _aim(self, s):
         me = s.extra[s.current]
         if not me["killer"]:
-            return f"D{me['number']}"
+            return f"{self.ring}{me['number']}"
         others = [e for i, e in enumerate(s.extra) if i != s.current and not e["out"]]
         if not others:
             return None
-        return f"D{min(others, key=lambda e: (not e['killer'], e['lives']))['number']}"
+        return f"{self.ring}{min(others, key=lambda e: (not e['killer'], e['lives']))['number']}"
 
     def _tension(self, s):
         alive = [(i, e) for i, e in enumerate(s.extra) if not e["out"]]
@@ -302,8 +310,8 @@ def make(mode, names, options=None, seed=None):
     names = [n.strip()[:16] for n in names if n.strip()]
     if not MODES[mode].least <= len(names) <= 8:
         return None
-    flags = {k: options.get(k, False) for k in ("beginner", "cutthroat", "jump")}
-    allowed = {"lives": (range(1, 6), 3), "rounds": ((5, 8, 12), 8), "length": ((10, 15, 20), 15)}
+    flags = {k: options.get(k, False) for k in ("beginner", "cutthroat", "jump", "whole")}
+    allowed = {"lives": (range(1, 6), 3), "rounds": ((5, 8, 12), 8), "length": ((10, 15, 20), 15), "minutes": ((3, 5, 8), 5), "pace": ((1, 2, 3), 2)}
     numbers = {k: options.get(k, default) for k, (_, default) in allowed.items()}
     if not all(isinstance(v, bool) for v in flags.values()) or not all(type(v) is int and v in allowed[k][0] for k, v in numbers.items()):
         return None
@@ -328,5 +336,5 @@ def tension(match, state):
     return 0.0 if state.result else round(min(1.0, match._tension(state)), 2)
 
 
-from . import party  # noqa: E402, F401  (sist: party lägger in sina lägen i MODES)
+from . import party, zombie  # noqa: E402, F401  (sist: de lägger in sina lägen i MODES)
 from .publik import on_hit, on_total, row, stake  # noqa: E402, F401
