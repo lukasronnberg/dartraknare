@@ -23,3 +23,4 @@ Byggda med `verktyg/bygg_scenljud.py` av syntes och dessa paket, alla märkta CC
   - https://freesound.org/people/StephenSaldanha/sounds/165532/
 
 Filerna som börjar på `z_` (zombierna) är AI-röster från Gemini, bearbetade med `verktyg/bygg_zombieljud.py`.
+Undantag: `z_snarl_*` och alla `z_*` med nummer från 20 kommer från Zombies Sound Pack av artisticdude (öppen licens, se sidan), https://opengameart.org/content/zombies-sound-pack, bearbetade med `verktyg/bygg_zombierop.py`.

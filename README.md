@@ -66,7 +66,7 @@ No web framework and no build step: a Python standard library server and plain J
 
 ## Sound
 
-The caller and the crowd are AI-generated voices, made with Gemini and mixed by the code here. Board hits and effects come from CC0 recordings listed in [KALLOR.md](dartraknare/scenljud/KALLOR.md). No music is included: put your own files in `musik/` and the game plays them at the right moments.
+The caller and the crowd are AI-generated voices, made with Gemini and mixed by the code here. Board hits and effects come from CC0 recordings, and some of the zombies from the openly licensed Zombies Sound Pack by artisticdude, all listed in [KALLOR.md](dartraknare/scenljud/KALLOR.md). No music is included: put your own files in `musik/` and the game plays them at the right moments.
 
 ## How it was made
 
