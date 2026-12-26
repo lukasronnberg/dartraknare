@@ -242,7 +242,7 @@ function render() {
       const d = m.turn[i], bot = d?.id[0] === "b";
       if (!d) { h += `<div class="dart"></div>`; continue; }
       const kind = d.field === "BULL" ? "B" : "TD".includes(d.field[0]) ? d.field[0] : "";
-      h += `<button ${bot ? "disabled" : ""} class="dart hit ${kind} ${d.unsure ? "unsure" : ""} ${d.counted ? "" : "extra"} ${picked === d.id ? "sel" : ""} ${before.has(d.id + d.field) ? "" : "in"}" data-id="${d.id}" data-f="${d.field}" aria-label="Pil ${i + 1}: ${label(d.field)}, ${d.points} poäng. Rätta."><b>${short(d.field)}</b><small>${d.unsure ? "osäker, kontrollera" : d.effect ? esc(d.effect) : d.field === "MISS" ? "miss" : d.field[0] === "S" || d.field === "25" ? "enkel" : d.points + " poäng"}</small></button>`;
+      h += `<button ${bot ? "disabled" : ""} class="dart hit ${kind} ${d.unsure ? "unsure" : ""} ${d.counted ? "" : "extra"} ${picked === d.id ? "sel" : ""} ${before.has(d.id + d.field) ? "" : "in"}" data-id="${d.id}" data-f="${d.field}" aria-label="Pil ${i + 1}: ${label(d.field)}, ${d.points} poäng. Rätta."><b>${short(d.field)}</b><small>${d.unsure ? "osäker, kontrollera" : d.effect ? esc(d.effect) : d.field === "MISS" ? "miss" : m.mode === "zombie" ? "" : d.field[0] === "S" || d.field === "25" ? "enkel" : d.points + " poäng"}</small></button>`;
     }
     if (!mode || mode === "cricket") h += `<div class="sum"><b>${m.result === "bust" ? "0" : m.score}</b><small>${m.result === "bust" ? "bust" : "summa"}</small></div>`;
     $("darts").innerHTML = h;
@@ -254,11 +254,11 @@ function render() {
   const cam = state.camera, manual = !cam.live;
   const bot = botTurn();
   $("hint").textContent = bot && !offline ? (m.full ? "" : `${p.name} kastar.`) : offline ? "Ingen kontakt med programmet. Starta spelet igen i Terminal."
-    : m.finished ? "" : m.mode === "zombie" && m.clock.paused ? "Pausat. Tryck på Fortsätt när ni är redo." : m.mode === "zombie" && m.full ? (manual ? "Rundan är klar. Nästa!" : "Hämta pilarna! Nästa kastar när tavlan är tom.") : m.full ? (manual ? "Rundan är klar." : "Plocka ut pilarna så går turen vidare.")
+    : m.finished ? "" : m.mode === "zombie" && m.clock.paused && !m.board.rest ? "Pausat. Tryck på Fortsätt när ni är redo." : m.mode === "zombie" && m.board.rest ? "" : m.mode === "zombie" && m.full ? (manual ? "Rundan är klar. Nästa!" : "Hämta pilarna! Nästa kastar när tavlan är tom.") : m.full ? (manual ? "Rundan är klar." : "Plocka ut pilarna så går turen vidare.")
     : m.turn.some(d => d.unsure) ? "Klicka på pilen med gul ram om den blev fel."
     : manual ? "Klicka på tavlan där pilen sitter." : !cam.ready ? "Töm tavlan så att kameran kan kalibreras." : "";
   $("undo").disabled = !m.can_undo; $("next").disabled = bot && !m.full;
-  $("next").textContent = m.players.length > 1 && !(m.result && m.result !== "bust") ? "Nästa spelare" : m.result === "leg" || m.result === "set" ? "Nästa leg" : "Nästa runda";
+  $("next").textContent = m.mode === "zombie" && m.board.rest ? { fetch: "Pilarna är hämtade", pick: "Hoppa över", done: `Starta runda ${m.board.wave}` }[m.board.rest] : m.players.length > 1 && !(m.result && m.result !== "bust") ? "Nästa spelare" : m.result === "leg" || m.result === "set" ? "Nästa leg" : "Nästa runda";
   const tkey = JSON.stringify([m.players, m.current, m.starter, r.sets, m.board]);
   if (tkey !== tableKey) {
     tableKey = tkey;
@@ -529,7 +529,7 @@ function showMode() {
   $("mode-about").textContent = ABOUT[rules.mode] ?? Modes.about(rules.mode); $("setup-error").textContent = "";
 }
 showMode();
-const modeText = m => [m.rules.beginner ? "Nybörjarpublik" : "", m.rules.cutthroat ? "Cutthroat" : "", m.rules.jump ? "Dubbel och trippel hoppar" : "", ["killer", "limbo"].includes(m.mode) ? `${m.rules.lives} liv` : "", m.mode === "killer" && m.rules.whole ? "Hela fältet räknas" : "", m.mode === "derby" ? `Först till ${m.rules.length} steg` : "", m.mode === "zombie" ? `${m.rules.minutes} minuter, ${["lugna", "lagom", "tuffa"][m.rules.pace - 1]} zombier` : ""].filter(Boolean).join(". ");
+const modeText = m => [m.rules.beginner ? "Nybörjarpublik" : "", m.rules.cutthroat ? "Cutthroat" : "", m.rules.jump ? "Dubbel och trippel hoppar" : "", ["killer", "limbo"].includes(m.mode) ? `${m.rules.lives} liv` : "", m.mode === "killer" && m.rules.whole ? "Hela fältet räknas" : "", m.mode === "derby" ? `Först till ${m.rules.length} steg` : "", m.mode === "zombie" ? `${m.rules.minutes ? `${m.rules.minutes} minuter` : "Oändlig natt"}, ${["lugna", "lagom", "tuffa"][m.rules.pace - 1]} zombier` : ""].filter(Boolean).join(". ");
 $("replays").innerHTML = [["på", "På"], ["av", "Av"]].map(([v, t]) => `<label><input type="radio" name="replays" value="${v}" ${(localStorage.repriser ?? "på") === v ? "checked" : ""}><span>${t}</span></label>`).join("");
 $("replays").onchange = e => { localStorage.repriser = e.target.value; };
 $("setup-form").onsubmit = async e => {
@@ -546,12 +546,30 @@ $("setup-form").onsubmit = async e => {
   poll();
 };
 
+/* ---------- Menyn under matchen ---------- */
+const Menu = {
+  bar: document.querySelector("#game header"), timer: 0,
+  show(ms) { this.bar.classList.add("show"); clearTimeout(this.timer); this.timer = ms ? setTimeout(() => this.bar.classList.remove("show"), ms) : 0; },
+};
+document.addEventListener("pointermove", e => {
+  const over = e.clientY < 24 || Menu.bar.contains(e.target);
+  if (over) Menu.show(0);
+  else if (!Menu.timer && Menu.bar.classList.contains("show")) Menu.show(500);
+});
+document.documentElement.addEventListener("pointerleave", () => { if (Menu.bar.classList.contains("show")) Menu.show(900); });
+new MutationObserver(() => { if (!$("game").hidden) Menu.show(3500); }).observe($("game"), { attributes: true, attributeFilter: ["hidden"] });
+
 /* ---------- Kamera ---------- */
+let camSeen = false, camLost = 0;
 function renderCamera() {
   const c = state.camera, chip = $("camera-chip");
   const ok = c.live && c.ready && !["blocked", "unsure"].includes(c.status);
   chip.classList.toggle("ok", ok);
   chip.lastElementChild.textContent = !c.live ? "Ingen kamera" : !c.ready ? "Kalibrerar" : c.status === "blocked" ? "Kameran är skymd" : "Kamera";
+  // Menyn med kamerastatusen är gömd under spel, så ett fel som håller i sig visas för sig. En hand framför tavlan räknas inte.
+  camSeen ||= ok; camLost = ok ? 0 : camLost || Date.now();
+  const alert = $("cam-alert"); alert.hidden = !camSeen || ok || Date.now() - camLost < 8000;
+  if (!alert.hidden && alert.textContent !== chip.lastElementChild.textContent) alert.textContent = chip.lastElementChild.textContent;
   const text = !c.live ? (c.error || "Ansluter till kameran.") : c.message || (!c.ready ? "Letar efter tavlan. Den ska vara tom." : "Klar. Kontrollera att de gula linjerna följer trådarna och att 20 står rätt.");
   document.querySelectorAll("[data-camera-text]").forEach(e => { if (e.textContent !== text) e.textContent = text; });
 }

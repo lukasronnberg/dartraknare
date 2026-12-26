@@ -140,6 +140,18 @@ def _hit_trerad(m, a, b, d):
 def _hit_zombie(m, a, b, d):
     if d["field"] == "BULL" and d["effect"]:
         return "bomb"
+    if len(b.shared["bolts"]) > len(a.shared["bolts"]):
+        return "cheer"
+    if a.shared["picks"] > b.shared["picks"]:  # andrummet: jubel för det som räcker hela natten
+        return {4: "cheer", 3: "nice_big", 2: "nice"}.get(d["rank"], "oh")
+    if b.extra[a.current]["loot"] > a.extra[a.current]["loot"]:
+        return "nice_big"
+    if d["effect"].startswith("Pang!"):
+        return "cheer"
+    if "Jätten" in d["effect"] or d["effect"].startswith("Kritisk!") and "kvar" not in d["effect"]:
+        return "cheer_big" if "Jätten" in d["effect"] else "cheer"
+    if "I sista stund" in d["effect"] or d["rank"] == 4:
+        return "cheer"
     return {"I sista stund!": "cheer", "Jätten är nere!": "cheer_big", "Fältet räddat!": "nice_big", "Knuff!": "clap_small"}.get(d["effect"])
 
 

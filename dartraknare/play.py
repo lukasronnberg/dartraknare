@@ -294,7 +294,8 @@ class Game(Session):
             if self.called.get(i) != call:
                 p = s.players[s.current]
                 if self.coop and s.result:
-                    crowd = "win_match" if s.shared["over"] == "won" else "groan_big"
+                    b = s.shared
+                    crowd = ("" if landed else "win_match") if b["over"] == "won" else "cheer_big" if self.match.endless and b["wave"] > 4 else "groan_big"
                 elif self.mode:
                     # Avgörs matchen när rundan stängs har ingen pil fått segerjublet
                     crowd = self._polite(s.current, "win_match") if closing and s.result else self._polite(s.current, lagen.on_total(self.match, s))
@@ -422,6 +423,8 @@ class Game(Session):
         was = self.match.clock
         self.match.clock += min(0.5, gone)
         s = self.match.state()
+        if s.shared["rest"]:  # mellan rundorna står natten stilla
+            self.match.clock = max(was, s.shared["rested"])
         for at, n in s.shared["bites"]:
             if was < at <= self.match.clock:
                 self._emit("infected", field=n, sick=self.match.board(s)["sick"])
@@ -486,6 +489,8 @@ class Game(Session):
         self._announce(closing=True)
         before = self.match.state()
         self.match.end_turn()
+        if self.coop and before.shared["rest"]:
+            self.paused = False  # i mellanrundan finns ingen Fortsätt-knapp: den som plockar ut pilarna är tillbaka
         if not self.match.finished:
             self._emit_turn(new_leg=before.result in ("leg", "set"))
         self._save()

@@ -26,8 +26,9 @@ class Rules:
     length: int = 15  # derby
     jumps: dict = field(default_factory=dict)  # ormar: {"från": till}
     fields: dict = field(default_factory=dict)  # derby: {"nummer": spelarens plats eller sort}
-    minutes: int = 5  # zombie
+    minutes: int = 5  # zombie, 0 = oändligt
     pace: int = 2  # zombie: 1 lugnt, 3 tufft
+    night: int = 1  # zombie: regelversion. Sparade nätter utan den räknas med de gamla reglerna
 
 
 @dataclass
@@ -311,11 +312,11 @@ def make(mode, names, options=None, seed=None):
     if not MODES[mode].least <= len(names) <= 8:
         return None
     flags = {k: options.get(k, False) for k in ("beginner", "cutthroat", "jump", "whole")}
-    allowed = {"lives": (range(1, 6), 3), "rounds": ((5, 8, 12), 8), "length": ((10, 15, 20), 15), "minutes": ((3, 5, 8), 5), "pace": ((1, 2, 3), 2)}
+    allowed = {"lives": (range(1, 6), 3), "rounds": ((5, 8, 12), 8), "length": ((10, 15, 20), 15), "minutes": ((0, 3, 5, 8), 5), "pace": ((1, 2, 3), 2)}
     numbers = {k: options.get(k, default) for k, (_, default) in allowed.items()}
     if not all(isinstance(v, bool) for v in flags.values()) or not all(type(v) is int and v in allowed[k][0] for k, v in numbers.items()):
         return None
-    return MODES[mode](names, Rules(mode, **flags, **numbers), seed)
+    return MODES[mode](names, Rules(mode, **flags, **numbers, night=5), seed)
 
 
 def load(data):

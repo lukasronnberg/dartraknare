@@ -147,7 +147,7 @@ const Modes = (() => {
       : m.mode === "clock" ? [["Klara", "Träffar", "Pilar", "Träffprocent"], i => [b.players[i].pos, b.players[i].hits, darts(i), b.players[i].darts ? `${Math.round(100 * b.players[i].hits / b.players[i].darts)} %` : "–"]]
       : [["Nummer", "Liv kvar", "Killer", "Pilar"], i => [b.players[i].number, b.players[i].lives, b.players[i].killer ? "Ja" : "Nej", darts(i)]];
     return `<table><tr><th>Spelare</th>${heads.map(t => `<th>${t}</th>`).join("")}</tr>${m.players.map((p, i) =>
-      `<tr><td>${esc(p.name)}${i === m.winner ? " (vinnare)" : ""}</td>${cells(i).map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</table>`;
+      `<tr><td>${esc(p.name)}${i === m.winner && m.mode !== "zombie" ? " (vinnare)" : ""}</td>${cells(i).map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</table>`;
   }
 
   return { finish: m => extra.finish(m), infected: e => extra.infected(e), names, render, headline, table, summary, add, about: id => added[id]?.about ?? "", esc, col, sector, radii: rings };

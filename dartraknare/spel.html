@@ -29,7 +29,7 @@
       <fieldset data-for="erovra"><legend>Rundor</legend><div class="seg" data-rule="rounds" data-options="5,8,12"></div></fieldset>
       <fieldset data-for="derby"><legend>Banans längd</legend><div class="seg" data-rule="length" data-options="10:Kort,15:Lagom,20:Lång"></div></fieldset>
       <fieldset data-for="killer"><legend>Träffar som räknas</legend><div class="seg" data-rule="whole" data-options="false:Bara dubblar,true:Hela fältet"></div></fieldset>
-      <fieldset data-for="zombie"><legend>Nattens längd</legend><div class="seg" data-rule="minutes" data-options="3:3 min,5:5 min,8:8 min"></div></fieldset>
+      <fieldset data-for="zombie"><legend>Nattens längd</legend><div class="seg" data-rule="minutes" data-options="3:3 min,5:5 min,8:8 min,0:Oändlig"></div></fieldset>
       <fieldset data-for="zombie"><legend>Zombierna</legend><div class="seg" data-rule="pace" data-options="1:Lugna,2:Lagom,3:Tuffa"></div></fieldset>
       <fieldset data-for="killer limbo"><legend>Liv</legend><div class="seg" data-rule="lives" data-options="1,2,3,4,5"></div></fieldset>
       <fieldset data-for="501"><legend>Poäng</legend><div class="seg" data-rule="start" data-options="301,501,701"></div></fieldset>
@@ -97,6 +97,7 @@
   <svg class="crowd" data-crowd="5" viewBox="0 0 1600 192" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
   <ol class="table" id="table"></ol>
   <canvas id="flight" aria-hidden="true"></canvas>
+  <button class="cam-alert" id="cam-alert" data-open="camera" hidden></button>
 </main>
 
 <main id="drill" class="game drill" hidden>

@@ -221,28 +221,32 @@ const Sound = {
     }
     // Dovare när det är spänt, friare direkt efter en stor runda
     const m = state.match, lift = m && now < (this.liftUntil ?? 0), tense = m ? Math.max(m.tension, m.swell * .8) : 0;
-    const volume = this.level / 50 * (lift ? 2.6 : now < this.busyUntil ? .5 : 1 - .75 * tense);
+    let volume = this.level / 50 * (lift ? 2.6 : now < this.busyUntil ? .5 : 1 - .75 * tense);
+    // Zombienatten har egen musik: tydligare, starkare ju närmare de är och lugnare mellan rundorna
+    const night = m?.mode === "zombie" ? (m.board.rest ? "andrum" : "zombie") : "", own = night && this.songs.songs.filter(s => s.moment === night);
+    if (this.bg && (this.bg.kind ?? "") !== (own?.length ? night : "")) { this.stopBackground(1.5); this.bgAt = now + 700; }
+    if (own?.length) volume = this.level / 50 * (night === "andrum" ? 1.3 : 1.1 + .7 * tense);
     if (Math.abs(volume - (this.backAt ?? -1)) > .04) {
       this.backAt = volume;
       this.back.gain.setTargetAtTime(volume, this.ctx.currentTime, lift ? .5 : tense > .5 ? .35 : 1);
-      this.muffle.frequency.setTargetAtTime(lift ? 4500 : DULL, this.ctx.currentTime, lift ? .4 : 1);
+      this.muffle.frequency.setTargetAtTime(own?.length ? 6000 : lift ? 4500 : DULL, this.ctx.currentTime, lift ? .4 : 1);
     }
     if (this.bg || now < (this.bgAt ?? 0)) return;
-    const list = this.songs.songs.filter(s => s.moment === "bakgrund" || s.moment === "start");
+    const list = own?.length ? own : this.songs.songs.filter(s => s.moment === "bakgrund" || s.moment === "start");
     if (!list.length) return;
     this.deck = this.deck?.filter(id => list.some(s => s.id === id)) ?? [];
     if (!this.deck.length) this.deck = list.map(s => s.id).sort(() => Math.random() - .5).filter((id, i, a) => a.length < 2 || i || id !== this.lastBack);
-    const id = this.lastBack = this.deck.shift(), song = list.find(s => s.id === id), el = new Audio(), mine = this.bg = { el };
+    const id = this.lastBack = this.deck.shift(), song = list.find(s => s.id === id), el = new Audio(), mine = this.bg = { el, kind: own?.length ? night : "" };
     try {
       const blob = await (await fetch(`/music/${id}`)).blob();
       el.src = mine.url = URL.createObjectURL(blob);
-      const gain = await this.songGain(song, blob, true);
+      const gain = await this.songGain(song, blob, !mine.kind) * (mine.kind ? .3 : 1);
       if (this.bg !== mine) return URL.revokeObjectURL(mine.url);
       mine.g = this.ctx.createGain();
       mine.g.gain.value = 0;
       this.ctx.createMediaElementSource(el).connect(mine.g).connect(this.muffle);
       el.currentTime = song.start;
-      el.onended = () => { if (this.bg === mine) { this.bg = null; this.bgAt = performance.now() + 3000 + Math.random() * 6000; URL.revokeObjectURL(mine.url); } };
+      el.onended = () => { if (this.bg === mine) { this.bg = null; this.bgAt = performance.now() + (mine.kind ? 300 : 3000 + Math.random() * 6000); URL.revokeObjectURL(mine.url); } };
       await el.play();
       mine.g.gain.setTargetAtTime(gain, this.ctx.currentTime, 1.2);
     } catch { if (this.bg === mine) { this.bg = null; this.bgAt = performance.now() + 20000; } }

@@ -7,7 +7,8 @@ from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parent.parent / "musik"
 MOMENTS = {"start": "När matchen börjar", "leg": "När någon tar ett leg", "set": "När någon tar ett set",
-           "match": "När någon vinner matchen", "spelare": "Spelarens egen låt vid matchvinst", "bakgrund": "Dovt i bakgrunden under matchen, tillsammans med startlåtarna"}
+           "match": "När någon vinner matchen", "spelare": "Spelarens egen låt vid matchvinst", "bakgrund": "Dovt i bakgrunden under matchen, tillsammans med startlåtarna",
+           "zombie": "Zombienatten, medan zombierna kommer", "andrum": "Zombienatten, i lugnet mellan rundorna"}
 TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".wav": "audio/wav", ".aiff": "audio/aiff", ".flac": "audio/flac", ".ogg": "audio/ogg"}
 
 
